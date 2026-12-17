@@ -79,8 +79,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
      項目はパネルに収め、レールのアイコンで開閉する。広い画面ではパネルが本文を
      押し、狭い画面では重なるシートになる。スマホではレールが下部バーになる */
   body.pal-rail{padding-right:54px;transition:padding .22s ease}
-  @media (min-width:1100px){ body.pal-rail.pal-open{padding-right:326px} }
-  #palRail{position:fixed;right:0;top:0;bottom:0;width:54px;z-index:145;background:var(--header);
+  @media (min-width:1100px){ body.pal-rail.pal-open{padding-right:calc(var(--pal-w,272px) + 54px)} }
+  #palRail{position:fixed;right:0;top:0;bottom:0;width:54px;z-index:145;background:var(--header);overflow-y:auto;scrollbar-width:none;
     display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:66px 5px 10px;
     box-shadow:-2px 0 10px rgba(20,31,43,.35)}
   .pal-rail-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -90,9 +90,10 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   .pal-rail-btn:hover{background:rgba(230,160,132,.28)}
   .pal-rail-btn.on{background:var(--salmon);color:#22303f;font-weight:700}
   .pal-rail-btn:focus-visible{outline:2px solid var(--salmon);outline-offset:1px}
-  #palPanel{position:fixed;right:54px;top:0;bottom:0;width:272px;max-width:calc(100vw - 54px);z-index:144;
+  #palPanel{position:fixed;right:54px;top:0;bottom:0;width:var(--pal-w,272px);max-width:calc(100vw - 54px);z-index:144;
+    transition:transform .22s ease,width .22s ease;
     background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(20,31,43,.22);
-    transform:translateX(calc(100% + 56px));transition:transform .22s ease;overflow-y:auto;overflow-x:hidden;
+    transform:translateX(calc(100% + 56px));overflow-y:auto;overflow-x:hidden;
     padding:16px 14px 22px;visibility:hidden}
   body.pal-open #palPanel{transform:none;visibility:visible}
   .pal-sec{display:none}
@@ -112,6 +113,15 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   #palPanel button.danger{color:var(--sub);border-color:var(--btnline)}
   #palPanel button.danger:hover,#palPanel button.danger:focus-visible{color:var(--warn);border-color:#d9a08f;background:var(--danger-hover)}
   #palPanel .hint{font-size:11.5px;color:var(--sub);border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:var(--panel2)}
+  .pal-rail-btn.pal-rail-sep{margin-top:auto}
+  /* 下部カード（鍵盤・チューナー・分析・保存・GitHub）をパネルへ収納したときの見た目 */
+  #palPanel .card{box-shadow:none;margin-bottom:14px;padding:12px 12px}
+  #palPanel details.card summary{font-size:14px}
+  #palPanel #kb button{height:auto;padding:0;border-radius:0 0 5px 5px}
+  #palPanel #kb .wk{height:112px}
+  #palPanel #kb .bk{height:68px;border-radius:0 0 4px 4px}
+  body[data-pal-cat="kb"] #palCtxNote,body[data-pal-cat="ana"] #palCtxNote,body[data-pal-cat="save"] #palCtxNote,
+  body[data-pal-cat="kb"] .pal-foot,body[data-pal-cat="ana"] .pal-foot,body[data-pal-cat="save"] .pal-foot{display:none}
   .pal-foot{margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--sub);line-height:1.7}
   #contextHint{height:auto;white-space:normal;margin:0 0 12px;padding:8px 10px}
   /* 旧パレット置き場（中身はパネルへ移動済み）は畳む */
@@ -124,9 +134,12 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
     #palRail{left:0;right:0;top:auto;bottom:0;width:auto;height:58px;flex-direction:row;
       padding:5px 6px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(20,31,43,.35)}
     .pal-rail-btn{flex:1;height:auto;min-width:0}
+    .pal-rail-btn{font-size:9px}
+    .pal-rail-btn.pal-rail-sep{margin-top:0}
     #palPanel{left:0;right:0;top:auto;bottom:58px;width:auto;max-width:none;max-height:48vh;
       border-left:none;border-top:1px solid var(--line);border-radius:14px 14px 0 0;
       transform:translateY(calc(100% + 60px));box-shadow:0 -8px 24px rgba(20,31,43,.25)}
+    body[data-pal-cat="kb"] #palPanel,body[data-pal-cat="ana"] #palPanel,body[data-pal-cat="save"] #palPanel{max-height:68vh}
     #addNotePop,#modPop{left:8px;right:8px;top:auto;bottom:calc(58px + 48vh + 8px);max-width:none}
     #kbCard.kb-fixed{bottom:58px}
     #recChip{bottom:70px}
@@ -169,6 +182,27 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   .disp-group{margin-left:auto;display:inline-flex;flex-wrap:wrap;gap:4px 9px;align-items:center;
     background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
   .disp-group .lab{font-weight:600}
+  /* 上部エリア整理（2026-12-18）：表示・再生設定・原曲の調はポップオーバーに収める */
+  .pop-wrap{position:relative;display:inline-flex}
+  .pop-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:150;min-width:248px;max-width:min(92vw,320px);
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(20,31,43,.30);
+    padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+  .pop-menu[hidden]{display:none}
+  .pop-menu.pop-left{right:auto;left:0}
+  .pop-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pop-row .lab{min-width:64px}
+  .pop-checks{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
+  .pop-note{font-size:11.5px;color:var(--sub);line-height:1.6}
+  #origKeyChip{border-radius:999px;font-size:12.5px;padding:5px 13px;background:var(--panel2)}
+  #origKeyChip.set{border-color:var(--salmon-d);background:var(--salmon-t);font-weight:700}
+  /* TAPバー：待機中は細い帯（録音・TAP・BPM・テンポ取りだけ）、録音で展開 */
+  #tapBar.compact{padding:4px 14px;gap:8px}
+  #tapBar.compact .tap-extra,#tapBar.compact #tbBadge,#tapBar.compact #tbBeats{display:none}
+  #tapBar.compact #tbTapBtn{font-size:14px;padding:5px 22px;border-radius:8px}
+  #tapExpandBtn{font-size:12px;padding:5px 10px}
+  /* 再生行はコンパクトに（細かい設定は「再生設定」ポップオーバー） */
+  .row.play-row{gap:7px}
+  .row.play-row button{padding:6px 10px}
   header.appbar{background:var(--header);border-bottom:3px solid var(--salmon);
     box-shadow:0 2px 10px rgba(34,48,63,.25);padding:8px 14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
   /* 五線譜の直上にある細いタップバー（固定せず通常配置） */
@@ -299,6 +333,10 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
     box-shadow:0 6px 20px rgba(34,48,63,.16), inset 0 0 0 1px #e6dcc8;padding:16px 14px 10px;margin-bottom:18px}
   .sheet:last-child{margin-bottom:0}
   .system{position:relative;margin-bottom:6px}
+  /* 譜面ヘッダー（曲名・原曲の調）：シート＝紙の上に出し、印刷にもそのまま出る */
+  .score-head{text-align:center;padding:2px 8px 8px;color:#263238}
+  .score-title{font-size:26px;font-weight:700;letter-spacing:.04em;line-height:1.25;word-break:break-word}
+  .score-sub{font-size:12.5px;color:#6d6a61;margin-top:2px;min-height:16px}
   /* 再生位置ライン（プレイヘッド）：段の div 内に置くのでズーム（transform）の内側で追随する */
   .playhead{position:absolute;width:2px;margin-left:-1px;background:rgba(230,81,0,.45);border-radius:1px;pointer-events:none;z-index:3}
   .underlay{position:relative;border-top:1px dashed #e6dcc8}
@@ -343,7 +381,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   .wk.dim,.bk.dim{opacity:.38}
   .wk.cur{outline:3px solid var(--accent);outline-offset:-3px}
   .bk.cur{outline:3px solid var(--salmon);outline-offset:-3px}
-  #kbCard.kb-fixed{position:fixed;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:97vw;bottom:0;z-index:130;margin:0;border-radius:10px 10px 0 0;box-shadow:0 -6px 24px rgba(34,48,63,.30);max-height:94vh;overflow-y:auto}
+  #kbCard.kb-fixed{position:fixed;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:97vw;bottom:0;z-index:146;margin:0;border-radius:10px 10px 0 0;box-shadow:0 -6px 24px rgba(34,48,63,.30);max-height:94vh;overflow-y:auto}
   /* 鍵盤キー上の運指（●○◐の縦並び文字表示） */
   .kbfx{position:absolute;left:0;right:0;text-align:center;line-height:.95;pointer-events:none;white-space:nowrap}
   .wk .kbfx{color:#6d6a61}
@@ -607,15 +645,15 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   <button id="themeBtn" title="ライト／ダークテーマを切り替えます（選択はこのブラウザに保存）">ライト表示</button>
   <button id="helpBtn" title="キーボードショートカット一覧（? キー）">？ ショートカット</button>
 </header>
-<div id="tapBar" class="score-view">
+<div id="tapBar" class="score-view compact">
   <button id="tbRecBtn" class="primary">● 録音</button>
   <button id="tbTapBtn">TAP</button>
   <span id="tbBadge" class="rec-badge">待機中</span>
   <span id="tbBeats" class="beat-dots"></span>
   <span id="tbBpm">100 BPM</span>
-  <span class="tb-sep"></span>
-  <label class="lab" for="snapSelect">スナップ</label>
-  <select id="snapSelect">
+  <span class="tb-sep tap-extra"></span>
+  <label class="lab tap-extra" for="snapSelect">スナップ</label>
+  <select id="snapSelect" class="tap-extra">
     <option value="48">4分音符</option>
     <option value="24">8分音符</option>
     <option value="12" selected>16分音符</option>
@@ -623,13 +661,14 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
     <option value="16">8分三連符</option>
     <option value="8">16分三連符</option>
   </select>
-  <label class="chk"><input type="checkbox" id="metroChk" checked> メトロノーム</label>
-  <span class="lab" title="拍ドットの色が音より早い場合は＋、遅い場合は−で微調整します">色ずれ補正</span>
-  <button id="visOffMinus" title="色を10ms早くする">−</button>
-  <span id="visOffVal" class="small">0ms</span>
-  <button id="visOffPlus" title="色を10ms遅らせる">＋</button>
+  <label class="chk tap-extra"><input type="checkbox" id="metroChk" checked> メトロノーム</label>
+  <span class="lab tap-extra" title="拍ドットの色が音より早い場合は＋、遅い場合は−で微調整します">色ずれ補正</span>
+  <button id="visOffMinus" class="tap-extra" title="色を10ms早くする">−</button>
+  <span id="visOffVal" class="small tap-extra">0ms</span>
+  <button id="visOffPlus" class="tap-extra" title="色を10ms遅らせる">＋</button>
   <button id="tapTempoBtn" style="touch-action:manipulation" title="拍に合わせて続けて押すとテンポを測ります（4回目から反映、止まると確定）">テンポ取り</button>
   <span id="tapTempoInfo" class="small"></span>
+  <button id="tapExpandBtn" aria-expanded="false" title="スナップ・メトロノーム・色ずれ補正などの録音設定を開く／閉じる">録音設定 ▾</button>
   <span style="flex:1"></span>
   <span id="recStatus"></span>
 </div>
@@ -644,25 +683,40 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   <section class="card">
     <div class="card-head">
       <h2>五線譜</h2>
+      <span class="pop-wrap">
+        <button id="origKeyChip" aria-haspopup="true" aria-expanded="false" title="原曲の調を楽譜に記録します（移調しても変わりません。譜面の上と曲リストに表示されます）">原曲の調：未設定 ▾</button>
+        <span id="origKeyPop" class="pop-menu pop-left" hidden role="group" aria-label="原曲の調の設定">
+          <span class="pop-row"><span class="lab">原曲の調</span>
+            <select id="origKeyTonic" title="原曲の主音"></select>
+            <select id="origKeyType" title="原曲の調の種類"></select>
+          </span>
+          <span class="pop-row">
+            <button id="origKeyApply" class="primary">この調にする</button>
+            <button id="origKeyFromCurrent" title="いま確定している調を原曲の調として記録します">現在の調を原曲にする</button>
+            <button id="origKeyClear" class="danger">未設定に戻す</button>
+          </span>
+          <span class="pop-note">原曲の調は楽譜データに保存され、移調しても変わりません。譜面の上（曲名の下）と、GitHub保存時に曲リストへ自動で反映されます。</span>
+        </span>
+      </span>
       <span class="disp-group">
-        <span class="lab">表示</span>
-        <label class="chk"><input type="checkbox" id="showName" checked> 実音名</label>
-        <label class="chk"><input type="checkbox" id="showSol" checked> ドレミ</label>
-        <label class="chk"><input type="checkbox" id="showJp" checked> 簡譜数字</label>
-        <label class="chk"><input type="checkbox" id="scaleFilter"> 音階フィルタ</label>
-        <label class="chk"><input type="checkbox" id="showFx"> 運指表示</label>
         <label class="chk"><input type="checkbox" id="showAccomp"> 伴奏の段</label>
         <button id="accManualBtn" title="伴奏を自分で打つモード：伴奏の段の場所をクリックして、鍵盤（またはA〜Gキー）で和音の音を足したり外したりします">✎ 伴奏を入力</button>
-        <span class="tb-sep"></span>
-        <button id="jianpuBtn" title="五線譜の内容を簡譜（中国の数字譜）で表示します">簡譜</button>
-        <button id="fxChartBtn" title="いまの楽器の全音の運指表を開きます（音をクリックすると鳴ります）">運指表</button>
-        <span class="tb-sep"></span>
-        <span class="lab">ズーム</span>
-        <input type="range" id="zoomRange" min="50" max="200" step="5" value="100" style="width:110px">
-        <span id="zoomVal" class="small">100%</span>
-        <span class="tb-sep"></span>
-        <label class="lab" for="mplSelect">1行</label>
-        <select id="mplSelect" title="1段（1行）に入れる小節数。自動は幅に合わせて詰めます">
+        <span class="pop-wrap">
+          <button id="dispMenuBtn" aria-haspopup="true" aria-expanded="false" title="実音名・ドレミ・運指表示・ズーム・段組みなどの表示設定">表示 ▾</button>
+          <span id="dispMenu" class="pop-menu" hidden role="group" aria-label="表示設定">
+            <span class="pop-checks">
+              <label class="chk"><input type="checkbox" id="showName" checked> 実音名</label>
+              <label class="chk"><input type="checkbox" id="showSol" checked> ドレミ</label>
+              <label class="chk"><input type="checkbox" id="showJp" checked> 簡譜数字</label>
+              <label class="chk"><input type="checkbox" id="scaleFilter"> 音階フィルタ</label>
+              <label class="chk"><input type="checkbox" id="showFx"> 運指表示</label>
+            </span>
+            <span class="pop-row"><button id="jianpuBtn" title="五線譜の内容を簡譜（中国の数字譜）で表示します">簡譜</button><button id="fxChartBtn" title="いまの楽器の全音の運指表を開きます（音をクリックすると鳴ります）">運指表</button></span>
+            <span class="pop-row"><span class="lab">ズーム</span>
+              <input type="range" id="zoomRange" min="50" max="200" step="5" value="100" style="width:110px">
+              <span id="zoomVal" class="small">100%</span>
+            </span>
+            <span class="pop-row"><label class="lab" for="mplSelect">1行</label><select id="mplSelect" title="1段（1行）に入れる小節数。自動は幅に合わせて詰めます">
           <option value="0">自動</option>
           <option value="2">2小節</option>
           <option value="3">3小節</option>
@@ -671,9 +725,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
           <option value="6">6小節</option>
           <option value="8">8小節</option>
         </select>
-        <span class="tb-sep"></span>
-        <label class="lab" for="sppSelect">1ページ</label>
-        <select id="sppSelect" title="1ページ（シート1枚）に入れる段数。自動は全部を1枚にまとめます">
+              <label class="lab" for="sppSelect">1ページ</label><select id="sppSelect" title="1ページ（シート1枚）に入れる段数。自動は全部を1枚にまとめます">
           <option value="0">自動</option>
           <option value="2">2段</option>
           <option value="3">3段</option>
@@ -683,43 +735,48 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
           <option value="8">8段</option>
           <option value="10">10段</option>
         </select>
+            </span>
+          </span>
+        </span>
       </span>
     </div>
-    <div class="row">
+    <div class="row play-row">
       <button id="playBtn" class="primary">▶ 再生</button>
       <button id="stopBtn" disabled>■ 停止</button>
       <button id="playStartBtn" title="曲の最初から再生します（Shift+Space）">⏮ 最初から</button>
-      <button id="rhythmBtn" title="音程なしで、リズムだけを打撃音で再生します（拍の頭は強く、途中は弱く）">リズム再生</button>
-      <label class="lab" for="playSpeedRange" title="再生だけの速度（譜面のテンポ表示は変わりません）">再生速度</label>
-      <input type="range" id="playSpeedRange" min="40" max="160" step="5" value="100" style="width:90px;vertical-align:middle">
-      <span id="playSpeedVal" class="small" style="min-width:3.2em">100%</span>
-      <span class="tb-sep"></span>
-      <label class="lab" for="timbreSelect">音色</label>
-      <select id="timbreSelect" title="再生・試聴の音色">
+      <button id="accToggleBtn" title="自動伴奏をメロディと一緒に再生します（右レールの「分析」パネルの「伴奏を生成」で生成）">伴奏</button>
+      <span class="pop-wrap">
+        <button id="playMenuBtn" aria-haspopup="true" aria-expanded="false" title="リズム再生・再生速度・音色・伴奏パターンなどの設定">再生設定 ▾</button>
+        <span id="playMenu" class="pop-menu pop-left" hidden role="group" aria-label="再生設定">
+          <span class="pop-row"><button id="rhythmBtn" title="音程なしで、リズムだけを打撃音で再生します（拍の頭は強く、途中は弱く）">リズム再生</button></span>
+          <span class="pop-row"><label class="lab" for="playSpeedRange" title="再生だけの速度（譜面のテンポ表示は変わりません）">再生速度</label>
+            <input type="range" id="playSpeedRange" min="40" max="160" step="5" value="100" style="width:90px;vertical-align:middle">
+            <span id="playSpeedVal" class="small" style="min-width:3.2em">100%</span>
+          </span>
+          <span class="pop-row"><label class="lab" for="timbreSelect">音色</label><select id="timbreSelect" title="再生・試聴の音色">
         <option value="piano">ピアノ風</option>
         <option value="flute">フルート風</option>
-      </select>
-      <span class="tb-sep"></span>
-      <button id="accToggleBtn" title="自動伴奏をメロディと一緒に再生します（分析パネルの「伴奏を生成」で生成）">伴奏</button>
-      <select id="accPatternSel" title="伴奏のパターン">
+      </select></span>
+          <span class="pop-row"><span class="lab">伴奏</span><select id="accPatternSel" title="伴奏のパターン">
         <option value="once">小節に1回</option>
         <option value="block">ブロック</option>
         <option value="arp">アルペジオ</option>
         <option value="harm">ハモリ（単音）</option>
-      </select>
-      <select id="accHarmSel" title="ハモリの音程（調の音階で数えた度数）" style="display:none">
+      </select><select id="accHarmSel" title="ハモリの音程（調の音階で数えた度数）" style="display:none">
         <option value="-2">3度下</option>
         <option value="5">6度上</option>
         <option value="2">3度上</option>
         <option value="-4">5度下</option>
-      </select>
-      <select id="accStyleSel" title="伴奏のコード進行スタイル（「伴奏を生成」で生成し直します）">
+      </select></span>
+          <span class="pop-row"><span class="lab">進行</span><select id="accStyleSel" title="伴奏のコード進行スタイル（「伴奏を生成」で生成し直します）">
         <option value="simple">シンプル（基本）</option>
         <option value="pop">王道・ポップス</option>
         <option value="canon">カノン風</option>
         <option value="jazz">ジャズ（ii–V・7th）</option>
         <option value="sad">切ない（借用和音）</option>
-      </select>
+      </select></span>
+        </span>
+      </span>
       <span class="tb-sep"></span>
       <button id="inputModeBtn" title="音符入力モード (N)">✎ 入力</button>
       <button id="selToEndBtn" title="選択中の音から最後までを選択します（Shift+End）">⇥ 後半を選択</button>
@@ -979,7 +1036,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <button id="ghSaveCfg">設定保存</button>
     </div>
     <div class="row">
-      <button id="ghSaveBtn" title="いまの曲を score_app/曲名.json として保存します（同名があれば上書き）">↑ 保存</button>
+      <button id="ghSaveBtn" title="いまの曲を score_app/曲名.json として保存します（同名があれば上書き）。ショートカットは Alt+S">↑ 保存</button>
       <button id="ghListBtn" title="保存済みの曲の一覧を取り直します（開いたとき・保存後は自動で取得します）">↻ 一覧を更新</button>
       <span id="ghStatus" class="small"></span>
     </div>
@@ -1054,7 +1111,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   </details>
 
   <!-- 入出力 -->
-  <details class="card">
+  <details class="card" id="ioCard">
     <summary>保存・入出力</summary>
     <div class="row">
       <button id="jsonSaveBtn">JSON 保存</button>
@@ -1134,7 +1191,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>音色</td><td>再生・試聴の音色は「ピアノ風」「フルート風」の2つから選べます（ぶつぶつしない最小構成のシンセ音です）</td></tr>
         <tr><td>楽器と再生音の高さ</td><td>楽器を選ぶと、再生・試聴の音の高さはその楽器の実音に自動で切り替わります。オカリナとティンホイッスルは記譜より1オクターブ高く鳴る楽器なので +1オクターブ、葫芦丝と洞箫は記譜どおりです。実音名の表示も同じ基準です</td></tr>
         <tr><td>簡譜</td><td>五線譜の上の「簡譜」ボタンで、曲を中国の数字譜（簡譜）で表示するパネルが開きます。数字は筒音作プリセット／確定キーが基準で、点がオクターブ、下線が音の短さ（1本＝8分、2本＝16分）、「-」が延ばし線、休符は 0 です。編集すると表示も追随します。「テキストをコピー」で簡譜テキスト（上点＝'、下点＝,、下線＝_）をコピーできます</td></tr>
-        <tr><td>運指の表示</td><td>鍵盤の「運指」ボタンで、キー上に選択中の楽器の運指（●○◐）を表示／非表示できます（出ない音には出ません）。五線譜側の運指図は、五線譜の上の「表示」グループの「運指表示」チェックで切り替えます</td></tr>
+        <tr><td>運指の表示</td><td>鍵盤の「運指」ボタンで、キー上に選択中の楽器の運指（●○◐）を表示／非表示できます（出ない音には出ません）。五線譜側の運指図は、五線譜の上の「表示」メニューの「運指表示」チェックで切り替えます</td></tr>
         <tr><td>三連符の表示</td><td>同じ長さの三連符が3つそろうとブラケット（数字3つき）で表示され、そろわない三連符の音には1つずつ「3」の注記が付きます。3音を範囲選択して「三連符」ボタンを押すと、合計の長さに合わせて3音まとめて三連符に変換します（余った分は後ろに休符が入って総拍数は変わりません。もう一度押すと元に戻って休符も吸収されます）</td></tr>
         <tr><td>装飾記号</td><td>パレットの tr／モルデント／ターンで切り替え。再生でも実際に鳴ります（トリルは調の音階で上の音と交互、モルデントは主→上→主、ターンは上→主→下→主）</td></tr>
         <tr><td>フェルマータ</td><td>パレットのフェルマータボタンで音に付け外し。五線の上に記号が出て、再生ではその音が約1.7倍に延び、後ろの音もその分ずれます</td></tr>
@@ -1143,10 +1200,11 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>繰り返し記号</td><td>小節を選んで（または音を選んで）「|: 反復」「反復 :|」を押すと、その小節に反復記号が付きます。再生では、反復終了までの区間を2回通ります（開始記号が無ければ曲頭、または直前の反復終了の次の小節から）。反復区間が複数あっても、入れ子になっていても、それぞれ繰り返します。1番括弧／2番括弧／3番括弧の組も区間ごとに付けられます<br>1番括弧／2番括弧／3番括弧：終わりの小節を選んで反復グループの「1番」、続く小節を選んで「2番」を押すと、五線の上に括弧が付きます。1番括弧の最後の小節に「反復 :|」を付けるのが通常の書き方です。再生では1回目に1番括弧を通って反復開始へ戻り、2回目は1番括弧を飛ばして2番括弧へ進みます。3つ目のフレーズも書きたいときは、2番括弧の最後の小節にも「反復 :|」を付けて、続く小節を「3番」にすると、同じ反復開始へ2回戻って3回通ります（1回目＝1番括弧、2回目＝2番括弧、3回目＝3番括弧）。もう一度押すと外れます</td></tr>
         <tr><td>小節の区切り</td><td>音を選んで小節グループの「小節を短く」を押すと、その音の位置で小節が区切られ、前の小節が短い小節になります（休符では埋めません）。16分音符だけの小節や、曲頭の短い導入などに使えます。先頭の小節で使うと弱起小節になります。消すときは、小節線の直後の小節の先頭の音を選んで「短縮を解除」を押します</td></tr>
         <tr><td>曲リスト（好きな曲DB）</td><td>上部の「曲リスト」タブ。好きな曲・演奏したい曲をステータス（聞きたい／耳コピ中／楽譜あり／練習中／演奏できる）つきで管理できます。データはGitHubライブラリと同じ設定で app-data の songs.json に保存され、「楽譜を開く」で紐づいた楽譜を新しいタブで開けます。songs.json は読みやすいJSONなので、GitHubのWeb画面で直接編集してもOKです。「書き出し／読み込み」でファイルとしても持ち運べます</td></tr>
-        <tr><td>音高チェック画面</td><td>上部の「楽譜／音高チェック」タブで画面を切り替えます。音声チェックでは、録音・動画ファイル（端末内だけで処理）を再生しながら音程（音名・ドレミ・Hz・セント）と直近8秒の動きを確認でき、0.5×／0.75×のスロー再生、±5秒移動、基準音（C〜B、オクターブ切替・持続）も使えます。感度スライダー（自動調整つき）は解析だけに効き、再生音量は変わりません。「検出した音を楽譜に入れる」で、その音を曲の末尾に追加して楽譜画面に戻れます。Space＝再生／一時停止、←→＝5秒移動（この画面では楽譜のショートカットは効きません）</td></tr>
+        <tr><td>音高チェック画面</td><td>上部の「楽譜／音高チェック」タブで画面を切り替えます。音声チェックでは、録音・動画ファイル（端末内だけで処理）を再生しながら音程（音名・ドレミ・Hz・セント）と直近8秒の動きを確認でき、0.5×／0.75×のスロー再生、±5秒移動、基準音（C〜B、オクターブ切替・持続）も使えます。感度スライダー（自動調整つき）は解析だけに効き、再生音量は変わりません。「選択中の音符に入れる」で、選択中の音符（休符含む）の音程を検出音に置き換えて楽譜画面に戻れます（未選択のときは曲の末尾に追加）。Space＝再生／一時停止、←→＝5秒移動（この画面では楽譜のショートカットは効きません）</td></tr>
         <tr><td>鍵盤クリック</td><td>音を1つ選んでいるときだけ、その音の音程が変わります（休符なら音符になります）。未選択時と範囲選択中は、音が鳴るだけで楽譜は変わりません。入力モード中は、押した音が次の音として入力されます</td></tr>
-        <tr><td>チューナー</td><td>サイドの「チューナー（口笛）」で「聞き取り開始」を押すと、マイクで単音を聞き取り、音名・周波数・セントのずれと、五線上の位置を表示します。口笛や楽器の単音向けです（和音や歌声の混ざった音では推定がぶれることがあります）。音が小さいときは感度スライダー（自動調整つき）で増幅できます。「この音を楽譜に入れる」で、その音を曲の末尾に追加できます</td></tr>
-        <tr><td>ページ分け</td><td>五線譜の上の「表示」グループの「1ページ」で、シート1枚に入れる段数を選べます（自動＝全部を1枚／2〜10段＝段数ごとに次のシートへ）。印刷するとシートがそのままページになります</td></tr>
+        <tr><td>チューナー</td><td>右レールの「鍵盤」パネル内の「チューナー（口笛）」で「聞き取り開始」を押すと、マイクで単音を聞き取り、音名・周波数・セントのずれと、五線上の位置を表示します。口笛や楽器の単音向けです（和音や歌声の混ざった音では推定がぶれることがあります）。音が小さいときは感度スライダー（自動調整つき）で増幅できます。「この音を楽譜に入れる」で、その音を曲の末尾に追加できます</td></tr>
+        <tr><td>原曲の調・曲名・テンポ表示</td><td>譜面の上（紙の中）に曲名が大きく、原曲の調が小さく表示され、最初の段の左上にテンポ（♩=）が出ます（途中のテンポ変更もその位置に小さく出ます）。印刷／PDFにもそのまま出ます。原曲の調は五線譜カードの「原曲の調」チップで記録でき、移調しても変わりません。楽譜をGitHubに保存すると曲リストへ自動反映されます</td></tr>
+        <tr><td>ページ分け</td><td>五線譜の上の「表示」メニューの「1ページ」で、シート1枚に入れる段数を選べます（自動＝全部を1枚／2〜10段＝段数ごとに次のシートへ）。印刷するとシートがそのままページになります</td></tr>
         <tr><td><kbd>.</kbd></td><td>付点のオン／オフ</td></tr>
         <tr><td><kbd>Enter</kbd></td><td>タップ録音の 開始／終了（開始時はカウントインつき）</td></tr>
         <tr><td><kbd>A</kbd>〜<kbd>Z</kbd>・<kbd>0</kbd>〜<kbd>9</kbd></td><td>録音中は TAP＝音（<kbd>Space</kbd> と同じ。両手の別キーを交互に叩いて連打できます。キーの押しっぱなしによる自動リピートはタップとして数えません）</td></tr>
@@ -1162,7 +1220,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>小節選択モード</td><td>パレットの「小節選択」ボタンをONにすると、五線譜の余白クリックでその小節全体を選択できます（背景色が付きます）。<kbd>Shift</kbd>+クリックで複数小節の範囲選択。中音も範囲選択され、移調などが効きます。OFFのときは余白をクリックしても何も起きません</td></tr>
         <tr><td>音価変更</td><td>音価パレット（または数字キー）を押すと、選択中の音が必ずその長さになります。範囲選択して押すと、範囲全体が先頭の音程の1音にまとまります（タイでつながった2音を選んで2分音符、が一発でできます）。短くした分は後ろに休符が入り、長くした分は後ろの音・休符を食べて伸びます（小節線もまたげます）。後ろの音の位置はズレません</td></tr><tr><td>ドラッグで入れ替え</td><td>音符を横にドラッグすると、落とした先の音と入れ替わります（緑が相手）。Altキーを押しながらだと入れ替えではなく、その位置へ移動（挿入）します。縦ドラッグは音程変更、空白部からのドラッグは範囲選択、Escでドラッグ取消です</td></tr>
         <tr><td>連桁（ビーム）</td><td>連続する8分・16分・32分音符は、拍のまとまりごとに連桁でつないで表示します（6/8では付点4分ごと）。休符や三連符で区切られます</td></tr>
-        <tr><td>1行の小節数</td><td>五線譜の上の「表示」グループの「1行」で、1段に入れる小節数を選べます（自動＝幅に合わせて詰める／2〜8小節＝固定。弱起小節も1小節として数えます）。ズームしてもその行割りは変わりません</td></tr>
+        <tr><td>1行の小節数</td><td>五線譜の上の「表示」メニューの「1行」で、1段に入れる小節数を選べます（自動＝幅に合わせて詰める／2〜8小節＝固定。弱起小節も1小節として数えます）。ズームしてもその行割りは変わりません</td></tr>
         <tr><td>編集パレット</td><td>右端のアイコン（スマホでは下部バー）を押すと、カテゴリ（音価／装飾／小節／拍子・調／反復／表情／編集）のパネルが開きます。同じアイコン・×・Escで閉じます。パネルの中身は選択状態に合わせて切り替わります（単音選択中はその音への操作、範囲選択中は範囲用の操作）。音価と装飾はどの状態でも使えます</td></tr>
         <tr><td>範囲選択中の移調</td><td>範囲の音程移動はキー操作です：<kbd>↑</kbd><kbd>↓</kbd>で半音、<kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>でオクターブ（装飾音も主音に付いて動きます）。全ての音を選択しているときは曲全体の移調になり、調号も一緒に移ります</td></tr>
         <tr><td><kbd>Insert</kbd> / <kbd>Shift</kbd>+<kbd>Insert</kbd></td><td>選択中の小節の前／後に、拍子分の休符で埋まった空の小節を挿入</td></tr>
@@ -1174,6 +1232,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>全体を半音 移調する（調号・途中の転調・コードも一緒に移ります）</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>元に戻す</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>JSONで保存</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>S</kbd></td><td>現在の楽譜をGitHubへ保存（未設定のときは「保存」パネルが開きます）</td></tr>
         <tr><td>ドラッグ</td><td>音符を上下にドラッグすると音程が変わります（離すと確定）。音符を左右にドラッグすると、ドラッグした範囲の音符が範囲選択されます。どちらの動作になるかは、動かした量の大きい方向で決まります。<kbd>Ctrl</kbd>（Macは<kbd>⌘</kbd>）を押しながらドラッグすると四角選択になり、四角に触れた音符が段をまたいで範囲選択されます</td></tr>
         <tr><td><kbd>N</kbd></td><td>音符入力モードの オン／オフ</td></tr>
         <tr><td>入力モード中</td><td><kbd>A</kbd>〜<kbd>G</kbd>で音を入力、<kbd>R</kbd>で休符、<kbd>1</kbd>〜<kbd>6</kbd>で音価、<kbd>.</kbd>で付点、<kbd>↑</kbd><kbd>↓</kbd>で直前の音を調整。五線譜をクリックした位置にも入力できます</td></tr>
@@ -1245,7 +1304,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
     <div id="acCents"></div>
     <canvas id="acHist"></canvas>
     <div class="row" style="margin-top:12px">
-      <button id="acInsertBtn" title="検出した音を、曲の末尾に音符として追加して楽譜画面に戻ります（長さはパレットで選んでいる音価）" disabled>検出した音を楽譜に入れる</button>
+      <button id="acInsertBtn" title="検出した音を、選択中の音符（休符含む）に入れます。未選択のときは曲の末尾に追加します" disabled>選択中の音符に入れる</button>
       <span id="acStatus" class="small"></span>
     </div>
     <p class="small">映像は表示されず、音だけが再生されます（フルスクリーンにならない方式）。グラフは直近8秒の音程の動き（横線1本＝半音）。スロー再生では音自体の音程も下がりますが、表示される音程は元の高さに直してあります。Space＝再生／一時停止、←→＝5秒移動。</p>
@@ -1283,8 +1342,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <div class="sg-field"><label for="sgF_source">出典・アーティスト</label><input type="text" id="sgF_source" placeholder="例：ルーンファクトリー4"></div>
       <div class="sg-field"><label for="sgF_status">ステータス</label><select id="sgF_status"></select></div>
       <div class="sg-field"><label>楽器（複数可）</label><div class="sg-inst" id="sgF_instruments"></div></div>
-      <div class="sg-field"><label for="sgF_keyOriginal">原曲の調</label><input type="text" id="sgF_keyOriginal" placeholder="例：G major（空欄可）"></div>
-      <div class="sg-field"><label for="sgF_keyPerformance">演奏用の調（移調後）</label><input type="text" id="sgF_keyPerformance" placeholder="例：F major（楽譜保存時に自動更新）"></div>
+      <div class="sg-field sg-wide"><label>調（自動）</label>
+        <p class="small" id="sgF_keyAuto" style="margin:2px 0 0">原曲の調・演奏用の調は手入力不要です。楽譜画面の「原曲の調」チップで記録し、楽譜をGitHubに保存すると自動で入ります。</p></div>
       <div class="sg-field"><label for="sgF_tempo">テンポ（BPM）</label><input type="number" id="sgF_tempo" min="20" max="300" placeholder="例：100（空欄可）"></div>
       <div class="sg-field"><label for="sgF_difficulty">難易度（1〜5、空欄可）</label><input type="number" id="sgF_difficulty" min="1" max="5"></div>
       <div class="sg-field"><label for="sgF_scoreFile">楽譜ファイル（score_app/ のファイル名）</label><input type="text" id="sgF_scoreFile" placeholder="例：RF4 Festival.json（空欄可）"></div>
@@ -1596,6 +1655,9 @@ const PAL_CATS = [
   { id: 'rep',   name: '反復',     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="7" y1="4" x2="7" y2="20" stroke="currentColor" stroke-width="3.2"/><line x1="11.5" y1="4" x2="11.5" y2="20" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="9" r="1.9" fill="currentColor"/><circle cx="16.5" cy="15" r="1.9" fill="currentColor"/></svg>' },
   { id: 'expr',  name: '表情',     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="18" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="17" fill="currentColor">f</text></svg>' },
   { id: 'edit',  name: '編集',     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 L19.5 8.5 L9 19 L4.5 19.5 L5 15 Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><line x1="13.5" y1="6.5" x2="17.5" y2="10.5" stroke="currentColor" stroke-width="1.9"/></svg>' },
+  { id: 'kb',    name: '鍵盤',     width: 540, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="9" y1="5" x2="9" y2="19" stroke="currentColor" stroke-width="1.4"/><line x1="15" y1="5" x2="15" y2="19" stroke="currentColor" stroke-width="1.4"/><rect x="7.6" y="5" width="2.8" height="8" fill="currentColor"/><rect x="13.6" y="5" width="2.8" height="8" fill="currentColor"/></svg>' },
+  { id: 'ana',   name: '分析',     width: 430, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 20 L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 15 L11 9 L14 12 L18 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' },
+  { id: 'save',  name: '保存',     width: 410, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4 L16 4 L20 8 L20 20 L5 20 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="8" y="4" width="7" height="5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="13" width="8" height="7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' },
 ];
 let palCat = 'dur';   /* 開いている（最後に開いた）カテゴリ */
 let palOpen = true;   /* パネルの開閉。既定は音価を開いて発見しやすく */
@@ -1615,6 +1677,9 @@ function palSave() {
 }
 function setPalOpen(open, persist) {
   palOpen = !!open;
+  const catDef = PAL_CATS.find(c => c.id === palCat);
+  document.body.style.setProperty('--pal-w', ((catDef && catDef.width) || 272) + 'px');
+  document.body.dataset.palCat = palCat;
   document.body.classList.toggle('pal-open', palOpen);
   editCollapsed = !palOpen;
   const btn = $('editCollapseBtn');
@@ -1671,7 +1736,7 @@ function initPaletteRail() {
   PAL_CATS.forEach(cat => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'pal-rail-btn';
+    btn.className = 'pal-rail-btn' + (cat.id === 'kb' ? ' pal-rail-sep' : '');
     btn.dataset.cat = cat.id;
     btn.title = cat.name + '（クリックで開閉）';
     btn.setAttribute('aria-label', cat.name);
@@ -1701,12 +1766,33 @@ function initPaletteRail() {
       const lk = $('scaleLockBtn2');
       if (lk) { const w = document.createElement('div'); w.className = 'grp'; w.dataset.ctx = 'always'; w.appendChild(lk); sec.appendChild(w); }
     }
+    if (cat.id === 'kb') {
+      const home = document.createElement('div'); home.id = 'kbHome';
+      const kbCard = $('kbCard'); if (kbCard) home.appendChild(kbCard);
+      const sp = $('kbSpacer'); if (sp) home.appendChild(sp);
+      sec.appendChild(home);
+      const tuner = $('tunerCard');
+      if (tuner) { tuner.open = true; sec.appendChild(tuner); }
+    }
+    if (cat.id === 'ana') {
+      const ana = $('analysisCard');
+      if (ana) { ana.open = true; sec.appendChild(ana); }
+    }
+    if (cat.id === 'save') {
+      ['ghDetails', 'ioCard'].forEach(id => {
+        const el = $(id);
+        if (el) { el.open = true; sec.appendChild(el); }
+      });
+    }
     if (cat.id === 'edit') {
       const chip = document.querySelector('#rangeBar .chip.hint');
       if (chip) { const w = document.createElement('div'); w.className = 'grp'; w.dataset.ctx = 'range'; w.appendChild(chip); sec.appendChild(w); }
     }
     panel.appendChild(sec);
   });
+  /* 下部カードはすべてパネルへ移したので、空になった下段レイアウトは撤去する */
+  const layout = document.querySelector('.layout');
+  if (layout) layout.remove();
   const foot = document.createElement('div');
   foot.className = 'pal-foot';
   foot.textContent = 'アイコンでカテゴリを切り替え。同じアイコン・×・Escで閉じます。選択状態（単音／範囲）に合わせて中身が切り替わります。';
@@ -1761,7 +1847,8 @@ let S = {
   inputMode: false, inputDur: 48, inputDot: false, inputTup: false, graceSel: null, tieSel: null, slurSel: null, mSel: null,
   zoom: 1,
   keyTonic: null,
-  scaleChoice: null,    /* {tonic, type} */
+  scaleChoice: null,    /* {tonic, type} 演奏用に確定した調 */
+  originalKey: null,    /* {tonic, type} 原曲の調（移調しても変わらない。譜面の上・曲リストに表示） */
   showName: true, showSol: true, showJp: true, scaleFilter: false, showFx: false,
   useAlt: {},           /* flatIdx -> true で替え指 */
 };
@@ -1798,7 +1885,7 @@ function snapState() {
     notes: S.notes, mods: S.mods || {}, pickupTicks: S.pickupTicks || 0,
     slurs: S.slurs || [], repeats: S.repeats || {}, endings: S.endings || {}, chords: S.chords || {},
     accomp: normalizeAccomp(S.accomp),
-    scaleChoice: S.scaleChoice, keyTonic: S.keyTonic, timeSig: S.timeSig, tempo: S.tempo,
+    scaleChoice: S.scaleChoice, keyTonic: S.keyTonic, originalKey: S.originalKey || null, timeSig: S.timeSig, tempo: S.tempo,
   });
 }
 function restoreSnap(json) {
@@ -1816,6 +1903,7 @@ function restoreSnap(json) {
   if (accSel && accSel.idx !== undefined && !S.accomp.notes[accSel.idx]) accSel = null;
   S.scaleChoice = o.scaleChoice || null;
   S.keyTonic = (o.keyTonic === undefined ? null : o.keyTonic);
+  S.originalKey = o.originalKey || null;
   if (o.timeSig) S.timeSig = o.timeSig;
   if (o.tempo) S.tempo = o.tempo;
 }
@@ -2461,7 +2549,7 @@ function serialize() {
     title: S.title, instrument: S.instrument, tempo: S.tempo,
     time_signature: S.timeSig, measures,
     pickup: S.pickupTicks ? S.pickupTicks / TPB : 0,
-    keyTonic: S.keyTonic, scaleChoice: S.scaleChoice,
+    keyTonic: S.keyTonic, scaleChoice: S.scaleChoice, originalKey: S.originalKey || null,
     preset: S.preset[S.instrument],
     accomp: (() => { const a = normalizeAccomp(S.accomp); return {
       show: a.show, pattern: a.pattern, style: a.style, harm: a.harm,
@@ -2488,6 +2576,8 @@ function deserialize(obj) {
     if (mig) { S.scaleChoice = mig; S.keyTonic = mig.tonic; }
     else S.keyTonic = null;
   }
+  S.originalKey = (obj.originalKey && Number.isInteger(obj.originalKey.tonic))
+    ? migrateScaleKey(obj.originalKey.tonic, obj.originalKey.type || 'major') : null;
   if (obj.preset && PRESETS[S.instrument].some(p => p.id === obj.preset)) S.preset[S.instrument] = obj.preset;
   S.notes = [];
   S.chords = {};
@@ -2977,10 +3067,29 @@ function renderStaff() {
     for (let i = 0; i < systems.length; i += systemsPerPage) pages.push(systems.slice(i, i + systemsPerPage));
   } else if (systems.length) pages.push(systems);
   let sysIdx = 0;
-  pages.forEach(pageMis => {
+  pages.forEach((pageMis, pageIdx) => {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
     zb.appendChild(sheet);
+    /* 譜面ヘッダー：曲名を大きく、原曲の調（あれば演奏用の調との関係も）を小さく。
+       シート＝紙の中に置くので印刷/PDFにもそのまま出る */
+    if (pageIdx === 0) {
+      const head = document.createElement('div');
+      head.className = 'score-head';
+      const ttl = document.createElement('div');
+      ttl.className = 'score-title';
+      ttl.textContent = S.title || '無題';
+      head.appendChild(ttl);
+      const orig = (typeof origKeyText === 'function') ? origKeyText() : '';
+      const perf = (typeof sgScoreKeyText === 'function') ? sgScoreKeyText() : '';
+      const sub = document.createElement('div');
+      sub.className = 'score-sub';
+      sub.textContent = orig
+        ? ('原曲の調：' + orig + (perf && perf !== orig ? '　→　演奏用の調：' + perf : ''))
+        : '';
+      head.appendChild(sub);
+      sheet.appendChild(head);
+    }
     pageMis.forEach(mis => {
     const totalW = mis.reduce((a, mi) => a + mws[mi], 0);
     const sysDiv = document.createElement('div');
@@ -3000,7 +3109,7 @@ function renderStaff() {
        上にコード名／テンポ表示の行を作る。あわせて全段で五線を少し下げ、左上に
        小節番号を置く帯（〜y=11）を確保する。コード名・テンポは staveY-8（=28）に
        描くので、番号（〜11）とは重ならない */
-    const sysChord = mis.some(mi => (S.chords && S.chords[mi]) || modHasBpm(mi));
+    const sysChord = sysIdx === 0 || mis.some(mi => (S.chords && S.chords[mi]) || modHasBpm(mi));
     const sysVolta = mis.some(mi => { const v = (S.endings || {})[mi]; return v === 1 || v === 2 || v === 3; });
     const staveY = (sysChord ? 36 : 18) + (sysVolta ? 20 : 0);
     const sysH = (sysChord ? 156 : 138) + (sysVolta ? 20 : 0);
@@ -3069,11 +3178,11 @@ function renderStaff() {
          同じ小節に両方ある場合は、テンポ表示の右にコード名を続ける */
       {
         let tx = x + 5;
-        if (modHasBpm(mi)) {
+        if (mi === 0 || modHasBpm(mi)) {
           try {
             ctx.save();
-            ctx.setFont('Arial', 11, 'normal');
-            ctx.setFillStyle('#8a7f6a');
+            ctx.setFont('Arial', mi === 0 ? 13 : 11, mi === 0 ? 'bold' : 'normal');
+            ctx.setFillStyle(mi === 0 ? '#37474f' : '#8a7f6a');
             const tstr = '♩= ' + pv.bpm;
             ctx.fillText(tstr, tx, staveY - 8);
             let tw = 0;
@@ -4386,10 +4495,11 @@ function centerKbScroll() {
 }
 function setKbLock(on) {
   const card = $('kbCard'), sp = $('kbSpacer');
-  if (!card || !sp) return;
+  if (!card) return;
   if (on) {
-    sp.style.height = card.offsetHeight + 'px';
-    sp.style.display = 'block';
+    /* パネル内だと transform の影響で fixed がずれるため、固定時は body 直下へ出す */
+    document.body.appendChild(card);
+    if (sp) sp.style.display = 'none';
     card.classList.add('kb-fixed');
     /* 固定レイアウト確定後に、保存済みスライド量を反映（スペーサーは見えている分だけ）し、
        横スクロールを中央基点にする */
@@ -4401,7 +4511,9 @@ function setKbLock(on) {
   } else {
     card.classList.remove('kb-fixed');
     card.style.transform = '';
-    sp.style.display = 'none';
+    if (sp) sp.style.display = 'none';
+    const home = $('kbHome');
+    if (home && card.parentElement !== home) home.insertBefore(card, home.firstChild);
   }
   $('kbLockBtn').classList.toggle('on', on);
   try { localStorage.setItem('scoreapp.kbLock', on ? '1' : '0'); } catch (e) {}
@@ -4877,6 +4989,7 @@ function duplicateTab(id) {
 }
 function renderAll() {
   renderStaff();
+  updateOrigKeyChip();
   refreshKeyboard();
   updateDetail();
   updateAnalysis();
@@ -4885,6 +4998,112 @@ function renderAll() {
   syncTapBar();
   updateJianpu();
   saveLocal();
+}
+
+/* ================= 原曲の調 =================
+   原曲の調は楽譜データ（S.originalKey）に持たせ、移調しても変えない。
+   譜面の上（曲名の下）と五線譜カードのチップに表示し、GitHub保存時に
+   曲リスト（songs.json）の keyOriginal へ自動反映する。手入力はしない */
+const KEY_TYPE_EN = { major: 'major', natminor: 'natural minor', harminor: 'harmonic minor',
+  melminor: 'melodic minor', dorian: 'dorian', mixo: 'mixolydian',
+  majpenta: 'major pentatonic', minpenta: 'minor pentatonic' };
+function keyTextOf(k) {
+  if (!k || !Number.isInteger(k.tonic)) return '';
+  const tonicNames = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  return (tonicNames[((k.tonic % 12) + 12) % 12] + ' ' + (KEY_TYPE_EN[k.type] || k.type || '')).trim();
+}
+function origKeyText() { return keyTextOf(S.originalKey); }
+function updateOrigKeyChip() {
+  const chip = $('origKeyChip');
+  if (!chip) return;
+  const orig = origKeyText();
+  const perf = (typeof sgScoreKeyText === 'function') ? sgScoreKeyText() : '';
+  chip.textContent = !orig ? '原曲の調：未設定 ▾'
+    : (perf && perf !== orig ? '原曲 ' + orig + ' → 演奏 ' + perf + ' ▾' : '原曲 ' + orig + ' ▾');
+  chip.classList.toggle('set', !!orig);
+}
+function setOriginalKey(k) {
+  pushUndo();
+  S.originalKey = k ? { tonic: ((k.tonic % 12) + 12) % 12, type: k.type || 'major' } : null;
+  renderAll();
+  setStatus(S.originalKey ? '原曲の調を ' + origKeyText() + ' に記録しました（移調しても変わりません）'
+    : '原曲の調を未設定に戻しました');
+}
+/* ================= 上部ポップオーバー（表示／再生設定／原曲の調） ================= */
+function closePopMenus(except) {
+  document.querySelectorAll('.pop-menu').forEach(m => {
+    if (m !== except) m.hidden = true;
+  });
+  document.querySelectorAll('[aria-haspopup="true"]').forEach(b => {
+    const m = $(b.getAttribute('aria-controls') || '');
+    b.setAttribute('aria-expanded', m && !m.hidden ? 'true' : 'false');
+  });
+}
+function wirePopMenu(btnId, menuId) {
+  const btn = $(btnId), menu = $(menuId);
+  if (!btn || !menu) return;
+  btn.setAttribute('aria-controls', menuId);
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const willOpen = menu.hidden;
+    closePopMenus(willOpen ? menu : null);
+    menu.hidden = !willOpen;
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (willOpen && menuId === 'origKeyPop') syncOrigKeySelects();
+  });
+  menu.addEventListener('click', e => e.stopPropagation());
+}
+function syncOrigKeySelects() {
+  const t = $('origKeyTonic'), ty = $('origKeyType');
+  if (!t || !ty) return;
+  const cur = S.originalKey || S.scaleChoice || { tonic: 0, type: 'major' };
+  t.value = String(cur.tonic);
+  ty.value = cur.type || 'major';
+}
+function wireTopDeclutter() {
+  wirePopMenu('dispMenuBtn', 'dispMenu');
+  wirePopMenu('playMenuBtn', 'playMenu');
+  wirePopMenu('origKeyChip', 'origKeyPop');
+  document.addEventListener('click', () => closePopMenus(null));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopMenus(null); });
+  const t = $('origKeyTonic'), ty = $('origKeyType');
+  if (t && !t.options.length) PC_JP.forEach((nm, pc) => {
+    const o = document.createElement('option'); o.value = String(pc); o.textContent = nm; t.appendChild(o);
+  });
+  if (ty && !ty.options.length) SCALES.forEach(sc => {
+    const o = document.createElement('option'); o.value = sc.type; o.textContent = sc.name; ty.appendChild(o);
+  });
+  const apply = $('origKeyApply');
+  if (apply) apply.addEventListener('click', () => {
+    setOriginalKey({ tonic: +t.value || 0, type: ty.value || 'major' });
+    closePopMenus(null);
+  });
+  const fromCur = $('origKeyFromCurrent');
+  if (fromCur) fromCur.addEventListener('click', () => {
+    if (!S.scaleChoice) { setStatus('まだ調が確定していません。分析や「拍子・調」パネルで調を確定してから押してください'); return; }
+    setOriginalKey({ tonic: S.scaleChoice.tonic, type: S.scaleChoice.type });
+    closePopMenus(null);
+  });
+  const clear = $('origKeyClear');
+  if (clear) clear.addEventListener('click', () => { setOriginalKey(null); closePopMenus(null); });
+  const te = $('tapExpandBtn');
+  if (te) te.addEventListener('click', () => {
+    tapManualExpand = !tapManualExpand;
+    setTapBarExpanded(tapManualExpand || !!rec);
+    te.blur();
+  });
+  updateOrigKeyChip();
+}
+/* TAPバーの開閉：待機中は細い帯、録音中と手動展開時は設定まで表示 */
+let tapManualExpand = false;
+function setTapBarExpanded(exp) {
+  const bar = $('tapBar');
+  if (bar) bar.classList.toggle('compact', !exp);
+  const btn = $('tapExpandBtn');
+  if (btn) {
+    btn.setAttribute('aria-expanded', exp ? 'true' : 'false');
+    btn.textContent = exp ? '録音設定 ▴' : '録音設定 ▾';
+  }
 }
 
 /* 装飾音チップ（選択音情報の1行にインライン表示）：装飾音がある音のときだけ出し、クリックで選択、×で削除。
@@ -6223,6 +6442,7 @@ function updateTransposeSuggest() {
   if (s === 0) {
     el.className = 'chip ok';
     el.textContent = '音域OK（全部入っています）';
+    el.style.display = 'none'; /* 問題が無いときは出さない（上部をすっきりさせる） */
     btn.style.display = 'none'; return;
   }
   el.className = 'chip warn';
@@ -6314,6 +6534,7 @@ function updateSemiSuggest() {
   if (r.best.shift === 0) {
     el.className = 'chip ok';
     el.textContent = '半音 ' + r.cur.count + '個' + kindsText(r.cur.kinds) + '（今の調が最少）';
+    el.style.display = 'none'; /* 既に最少なら提案チップは出さない */
     btn.style.display = 'none'; return;
   }
   let keyText = '';
@@ -7085,6 +7306,8 @@ function setRecUI(state) {
   }
   $('recGuide').style.display = state === 'idle' ? 'none' : '';
   $('tapBar').classList.toggle('live', state !== 'idle');
+  /* 待機中は細い帯に畳み、録音が始まったら展開する（設定は録音設定ボタンでも開ける） */
+  setTapBarExpanded(state !== 'idle' || tapManualExpand);
   const chip = $('recChip');
   if (chip) {
     chip.classList.toggle('on', state !== 'idle');
@@ -9133,6 +9356,21 @@ function ghSetBusy(b) {
   ghBusy = b;
   ['ghSaveBtn', 'ghListBtn'].forEach(id => { const el = $(id); if (el) el.disabled = b; });
 }
+/* Alt+S：現在の楽譜をGitHubへ保存（Ctrl+SはJSON保存のまま） */
+function ghSaveShortcut() {
+  if (ghBusy) { setStatus('GitHubへ保存中です…'); return; }
+  const c = ghCfg();
+  if (!c.owner || !c.repo || !c.token) {
+    setStatus('GitHub未設定です。右レールの「保存」パネルで owner / repo / token を設定してください');
+    openPalCat('save');
+    return;
+  }
+  setStatus('GitHubへ保存中…');
+  ghSave().then(() => {
+    const st = $('ghStatus');
+    if (st && st.textContent) setStatus(st.textContent);
+  });
+}
 async function ghSave() {
   if (ghBusy) return;
   const st = $('ghStatus');
@@ -9701,6 +9939,9 @@ function onKeyDown(e) {
     return;
   }
   if (formFocused()) return;
+  if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key || '').toLowerCase() === 's') {
+    e.preventDefault(); ghSaveShortcut(); return;
+  }
   if (e.ctrlKey || e.metaKey) {
     if (e.altKey) return;
     const ck = (e.key || '').toLowerCase();
@@ -9863,7 +10104,7 @@ function wireEvents() {
   if ($('editCollapseBtn')) $('editCollapseBtn').addEventListener('click', e => { applyEditCollapsed(!editCollapsed, true); e.currentTarget.blur(); });
   if ($('tripFixBtn')) $('tripFixBtn').addEventListener('click', e => { applyCurrentTriplet(); e.currentTarget.blur(); });
   if ($('tripNoBtn')) $('tripNoBtn').addEventListener('click', e => { skipCurrentTriplet(); e.currentTarget.blur(); });
-  $('titleInput').addEventListener('input', e => { S.title = e.target.value; renderTabBar(); saveLocal(); });
+  $('titleInput').addEventListener('input', e => { S.title = e.target.value; const st = document.querySelector('.score-title'); if (st) st.textContent = S.title || '無題'; renderTabBar(); saveLocal(); });
   $('instSelect').addEventListener('change', e => {
     S.instrument = e.target.value;
     S.useAlt = {};
@@ -9875,7 +10116,7 @@ function wireEvents() {
   $('tempoInput').addEventListener('change', e => {
     if (rec) { e.target.value = S.tempo; return; } /* 録音中はテンポ固定 */
     const v = Math.max(30, Math.min(240, +e.target.value || 100));
-    S.tempo = v; e.target.value = v; syncTapBar(); saveLocal();
+    S.tempo = v; e.target.value = v; syncTapBar(); renderStaff(); saveLocal();
   });
   $('showName').addEventListener('change', e => { S.showName = e.target.checked; renderStaff(); saveLocal(); });
   $('showSol').addEventListener('change', e => { S.showSol = e.target.checked; renderStaff(); saveLocal(); });
@@ -10412,7 +10653,7 @@ function setView(v) {
     const b = $(id);
     if (b) { b.classList.toggle('on', v === name); b.setAttribute('aria-selected', v === name ? 'true' : 'false'); }
   });
-  if (v === 'audio') { acSyncSensUI(); acStartLoop(); }
+  if (v === 'audio') { acSyncSensUI(); acUpdateInsertBtn(); acStartLoop(); }
   else if (v === 'songs') { sgEnsureLoaded(); }
   else { renderStaff(); }
 }
@@ -10710,7 +10951,7 @@ function acLoop() {
       needle.style.background = Math.abs(cents) <= 10 ? '#4da35e' : Math.abs(cents) <= 25 ? '#d99a26' : '#c94a3d';
       $('acCents').textContent = (cents > 0 ? '+' : '') + cents + ' セント' +
         (Math.abs(cents) <= 10 ? '（ほぼ合ってる）' : cents > 0 ? '（高め）' : '（低め）');
-      $('acInsertBtn').disabled = false;
+      acUpdateInsertBtn();
       acHistory.push({ t: now, midi: midiF });
     } else if (st) {
       st.textContent = rms < 0.004 ? '音が届いていません' : '音は届いています（単音として判定中…）';
@@ -10723,6 +10964,20 @@ function acLoop() {
     acRecent.length = 0;
   }
   if (acFrame % 2 === 0) acDrawHistory(now);
+}
+/* 検出音の入れ先：選択中の音符（範囲選択なら先頭）。未選択なら -1（末尾追加） */
+function acInsertTarget() {
+  if (S.sel >= 0 && S.notes[S.sel]) return S.sel;
+  return -1;
+}
+function acUpdateInsertBtn() {
+  const b = $('acInsertBtn');
+  if (!b) return;
+  b.disabled = (acMidi === null);
+  const range = S.sel >= 0 && S.selTo !== null && S.selTo !== undefined && S.selTo !== S.sel;
+  b.textContent = acInsertTarget() >= 0
+    ? (range ? '選択範囲の先頭の音符に入れる' : '選択中の音符に入れる')
+    : '検出した音を曲の末尾に入れる';
 }
 function acStartLoop() { if (acRaf === null) acLoop(); }
 function acStopLoop() { if (acRaf !== null) { cancelAnimationFrame(acRaf); acRaf = null; } }
@@ -10840,13 +11095,25 @@ function wireAudioView() {
   });
   $('acInsertBtn').addEventListener('click', () => {
     if (acMidi === null) return;
+    const name = AC_NAMES[((acMidi % 12) + 12) % 12] + (Math.floor(acMidi / 12) - 1);
     pushUndo();
-    S.notes.push({ p: acMidi, t: inputTicks() });
-    S.sel = S.notes.length - 1;
-    S.selTo = null; S.graceSel = null; S.tieSel = null; S.slurSel = null; S.mSel = null;
-    setView('score');
-    renderAll();
-    setStatus('検出した音（' + AC_NAMES[((acMidi % 12) + 12) % 12] + (Math.floor(acMidi / 12) - 1) + '）を曲の末尾に入れました');
+    const target = acInsertTarget();
+    if (target >= 0) {
+      /* 選択中の音符（休符含む）の音程だけを検出音に置き換える（長さ・表情はそのまま） */
+      S.notes[target].p = acMidi;
+      S.sel = target;
+      S.selTo = null; S.graceSel = null; S.tieSel = null; S.slurSel = null; S.mSel = null;
+      setView('score');
+      renderAll();
+      setStatus('検出した音（' + name + '）を選択中の音符に入れました');
+    } else {
+      S.notes.push({ p: acMidi, t: inputTicks() });
+      S.sel = S.notes.length - 1;
+      S.selTo = null; S.graceSel = null; S.tieSel = null; S.slurSel = null; S.mSel = null;
+      setView('score');
+      renderAll();
+      setStatus('検出した音（' + name + '）を曲の末尾に入れました（音符を選択しておくと、その音符に入ります）');
+    }
   });
   acSyncSensUI();
 }
@@ -10864,7 +11131,8 @@ const SG_README = [
   'GitHubのWeb画面で直接編集してもOKです。編集したら commit してください。',
   'songs の各項目: id（識別子・変更しない）, title（曲名）, source（出典・アーティスト）,',
   'status（聞きたい / 耳コピ中 / 楽譜あり / 練習中 / 演奏できる）, instruments（楽器の配列）,',
-  'keyOriginal（原曲の調）, keyPerformance（演奏用に移調した調。旧 key はこちらへ移行）,',
+  'keyOriginal（原曲の調。楽譜画面の「原曲の調」で記録し、楽譜保存時に自動反映）,',
+  'keyPerformance（演奏用に移調した調。楽譜保存時に自動反映。旧 key はこちらへ移行）,',
   'tempo（BPM・数値または null）, difficulty（難易度1〜5 または null）,',
   'scoreFile（score_app/ 内の楽譜ファイル名 または null）, url（参考リンク）, memo（メモ）。',
   'rangeLow / rangeHigh（音域）は楽譜をGitHubに保存したときに自動更新されます（手入力不要）。',
@@ -11086,8 +11354,10 @@ function sgOpenForm(song) {
   document.querySelectorAll('#sgF_instruments input[type=checkbox]').forEach(cb => {
     cb.checked = x.instruments.includes(cb.value);
   });
-  $('sgF_keyOriginal').value = x.keyOriginal;
-  $('sgF_keyPerformance').value = x.keyPerformance;
+  $('sgF_keyAuto').textContent = (x.keyOriginal || x.keyPerformance)
+    ? '原曲の調：' + (x.keyOriginal || '未設定') + '　／　演奏用の調：' + (x.keyPerformance || '未設定')
+      + '（楽譜側で記録し、楽譜保存時に自動更新されます）'
+    : '原曲の調・演奏用の調は手入力不要です。楽譜画面の「原曲の調」チップで記録し、楽譜をGitHubに保存すると自動で入ります。';
   $('sgF_tempo').value = x.tempo == null ? '' : x.tempo;
   $('sgF_difficulty').value = x.difficulty == null ? '' : x.difficulty;
   $('sgF_scoreFile').value = x.scoreFile || '';
@@ -11110,8 +11380,6 @@ function sgSubmitForm() {
     source: $('sgF_source').value.trim(),
     status: $('sgF_status').value,
     instruments,
-    keyOriginal: $('sgF_keyOriginal').value.trim(),
-    keyPerformance: $('sgF_keyPerformance').value.trim(),
     tempo: $('sgF_tempo').value,
     difficulty: $('sgF_difficulty').value,
     scoreFile: $('sgF_scoreFile').value.trim() || null,
@@ -11171,6 +11439,8 @@ async function sgAutoUpdateFromScore(savedPath) {
     if (range) { x.rangeLow = range.rangeLow; x.rangeHigh = range.rangeHigh; }
     const key = sgScoreKeyText();
     if (key) x.keyPerformance = key;
+    const orig = (typeof origKeyText === 'function') ? origKeyText() : '';
+    if (orig) x.keyOriginal = orig;
     if (S.tempo) x.tempo = S.tempo;
     const body = { message: 'Auto-update song range: ' + x.title,
       content: b64enc(JSON.stringify({ _readme: SG_README, songs }, null, 2) + '\n'), sha: j.sha };
@@ -11182,7 +11452,7 @@ async function sgAutoUpdateFromScore(savedPath) {
     if (!r.ok) return '曲リストへの音域反映はできませんでした (' + r.status + ')';
     /* 画面側のリストにも反映（未保存変更がある場合はそちらを優先して触らない） */
     if (sgLoaded && !sgDirty) { sgSongs = songs; sgCacheSave(); sgRender(); }
-    return '曲リストの音域' + (range ? '（' + range.rangeLow + '〜' + range.rangeHigh + '）' : '') + '・演奏用の調・テンポを自動更新しました';
+    return '曲リストの音域' + (range ? '（' + range.rangeLow + '〜' + range.rangeHigh + '）' : '') + '・原曲の調・演奏用の調・テンポを自動更新しました';
   } catch (e) {
     return '曲リストへの音域反映はできませんでした： ' + e.message;
   }
@@ -11190,13 +11460,15 @@ async function sgAutoUpdateFromScore(savedPath) {
 function sgPrefillFromCurrent() {
   const instMap = { ocarina: 'オカリナ', hulusi: '葫芦丝', dongxiao: '洞箫', whistle: 'ティンホイッスル', recorder: 'アルトリコーダー' };
   sgOpenForm(null);
-  sgPendingAuto = sgCurrentRange() || {};
+  sgPendingAuto = Object.assign({}, sgCurrentRange() || {},
+    { keyOriginal: origKeyText(), keyPerformance: sgScoreKeyText() });
   $('sgF_title').value = S.title || '';
   $('sgF_status').value = '楽譜あり';
   document.querySelectorAll('#sgF_instruments input[type=checkbox]').forEach(cb => {
     cb.checked = cb.value === instMap[S.instrument];
   });
-  $('sgF_keyPerformance').value = sgScoreKeyText();
+  $('sgF_keyAuto').textContent = '原曲の調：' + (origKeyText() || '未設定')
+    + '　／　演奏用の調：' + (sgScoreKeyText() || '未確定') + '（現在の楽譜から自動取得）';
   $('sgF_tempo').value = S.tempo || '';
   $('sgF_scoreFile').value = (S.title || '無題').replace(/[\/:*?"<>|\\]/g, '_') + '.json';
   sgMsg('現在の楽譜の内容を入力しました（音域も自動取得済み）。確認して「リストに反映」を押してください。');
@@ -11285,6 +11557,7 @@ function init() {
   wireEvents();
   wireAudioView();
   wireSongsView();
+  wireTopDeclutter();
   initPaletteRail();   /* Dorico風パレット（右レール＋パネル）を構築 */
   renderTabBar();
   try { if (localStorage.getItem('scoreapp.kbLock') === '1') setKbLock(true); } catch (e) {}
