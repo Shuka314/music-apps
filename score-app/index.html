@@ -1283,16 +1283,13 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <div class="sg-field"><label for="sgF_source">出典・アーティスト</label><input type="text" id="sgF_source" placeholder="例：ルーンファクトリー4"></div>
       <div class="sg-field"><label for="sgF_status">ステータス</label><select id="sgF_status"></select></div>
       <div class="sg-field"><label>楽器（複数可）</label><div class="sg-inst" id="sgF_instruments"></div></div>
-      <div class="sg-field"><label for="sgF_key">調</label><input type="text" id="sgF_key" placeholder="例：G major / D minor"></div>
-      <div class="sg-field"><label for="sgF_tempo">テンポ（BPM）</label><input type="number" id="sgF_tempo" min="20" max="300" placeholder="例：100"></div>
-      <div class="sg-field"><label for="sgF_timeSignature">拍子</label><input type="text" id="sgF_timeSignature" placeholder="例：3/4"></div>
+      <div class="sg-field"><label for="sgF_keyOriginal">原曲の調</label><input type="text" id="sgF_keyOriginal" placeholder="例：G major（空欄可）"></div>
+      <div class="sg-field"><label for="sgF_keyPerformance">演奏用の調（移調後）</label><input type="text" id="sgF_keyPerformance" placeholder="例：F major（楽譜保存時に自動更新）"></div>
+      <div class="sg-field"><label for="sgF_tempo">テンポ（BPM）</label><input type="number" id="sgF_tempo" min="20" max="300" placeholder="例：100（空欄可）"></div>
       <div class="sg-field"><label for="sgF_difficulty">難易度（1〜5、空欄可）</label><input type="number" id="sgF_difficulty" min="1" max="5"></div>
-      <div class="sg-field"><label for="sgF_rangeLow">音域（最低音）</label><input type="text" id="sgF_rangeLow" placeholder="例：A3"></div>
-      <div class="sg-field"><label for="sgF_rangeHigh">音域（最高音）</label><input type="text" id="sgF_rangeHigh" placeholder="例：C6"></div>
-      <div class="sg-field"><label for="sgF_scoreFile">楽譜ファイル（score_app/ のファイル名）</label><input type="text" id="sgF_scoreFile" placeholder="例：RF4 Festival.json"></div>
-      <div class="sg-field"><label for="sgF_url">参考リンク（原曲など）</label><input type="text" id="sgF_url" placeholder="https://…"></div>
-      <div class="sg-field"><label for="sgF_addedDate">追加日</label><input type="date" id="sgF_addedDate"></div>
-      <div class="sg-field"><label for="sgF_lastPracticed">最終練習日</label><input type="date" id="sgF_lastPracticed"></div>
+      <div class="sg-field"><label for="sgF_scoreFile">楽譜ファイル（score_app/ のファイル名）</label><input type="text" id="sgF_scoreFile" placeholder="例：RF4 Festival.json（空欄可）"></div>
+      <div class="sg-field"><label for="sgF_url">参考リンク（原曲など）</label><input type="text" id="sgF_url" placeholder="https://…（空欄可）"></div>
+      <div class="sg-field sg-wide"><p class="small" style="margin:0">音域（最低音・最高音）は手入力不要です。楽譜をGitHubに保存すると、紐づいた曲リストへ自動で入ります。</p></div>
       <div class="sg-field sg-wide"><label for="sgF_memo">メモ</label><textarea id="sgF_memo" placeholder="好きな理由、耳コピの注意点など"></textarea></div>
     </div>
     <div class="row" style="margin-top:12px">
@@ -9161,10 +9158,12 @@ async function ghSave() {
     const t = tabs.find(x => x.id === activeTabId);
     if (t) t.savedSig = songSig(serialize());
     tabBarSig = ''; renderTabBar(); saveTabs();
-    st.textContent = '保存しました： ' + path + (sha ? '（上書き）' : '（新規ファイル）');
+    const savedMsg = '保存しました： ' + path + (sha ? '（上書き）' : '（新規ファイル）');
+    st.textContent = savedMsg;
     ghSetBusy(false);
+    const autoMsg = await sgAutoUpdateFromScore(path);
     await ghList();
-    st.textContent = '保存しました： ' + path + (sha ? '（上書き）' : '（新規ファイル）');
+    st.textContent = savedMsg + '。' + autoMsg;
   } catch (e) { st.textContent = 'エラー： ' + e.message; }
   finally { ghSetBusy(false); }
 }
@@ -10865,9 +10864,11 @@ const SG_README = [
   'GitHubのWeb画面で直接編集してもOKです。編集したら commit してください。',
   'songs の各項目: id（識別子・変更しない）, title（曲名）, source（出典・アーティスト）,',
   'status（聞きたい / 耳コピ中 / 楽譜あり / 練習中 / 演奏できる）, instruments（楽器の配列）,',
-  'key（調）, tempo（BPM・数値または null）, timeSignature（拍子）, rangeLow / rangeHigh（音域）,',
-  'difficulty（難易度1〜5 または null）, scoreFile（score_app/ 内の楽譜ファイル名 または null）,',
-  'url（参考リンク）, memo（メモ）, addedDate（追加日）, lastPracticed（最終練習日）',
+  'keyOriginal（原曲の調）, keyPerformance（演奏用に移調した調。旧 key はこちらへ移行）,',
+  'tempo（BPM・数値または null）, difficulty（難易度1〜5 または null）,',
+  'scoreFile（score_app/ 内の楽譜ファイル名 または null）, url（参考リンク）, memo（メモ）。',
+  'rangeLow / rangeHigh（音域）は楽譜をGitHubに保存したときに自動更新されます（手入力不要）。',
+  'timeSignature / addedDate / lastPracticed は旧データ互換のため残していますが、入力は不要です。',
 ];
 let sgSongs = [];
 let sgDirty = false;       /* GitHub未保存の変更があるか */
@@ -10875,6 +10876,7 @@ let sgLoaded = false;      /* 初回読み込み済みか */
 let sgFilter = 'すべて';
 let sgEditingId = null;    /* 編集中の曲id（null＝追加） */
 let sgBusy = false;
+let sgPendingAuto = null; /* 「現在の楽譜から登録」で自動取得した音域など（フォームには出さない） */
 function sgEsc(t) {
   return String(t == null ? '' : t).replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10894,7 +10896,8 @@ function sgNormalize(raw) {
     source: str(o.source),
     status: SG_STATUSES.includes(o.status) ? o.status : '聞きたい',
     instruments: Array.isArray(o.instruments) ? o.instruments.map(String) : [],
-    key: str(o.key),
+    keyOriginal: str(o.keyOriginal),
+    keyPerformance: str(o.keyPerformance) || str(o.key),
     tempo: num(o.tempo),
     timeSignature: str(o.timeSignature),
     rangeLow: str(o.rangeLow),
@@ -10910,13 +10913,13 @@ function sgNormalize(raw) {
 function sgSeedSongs() {
   const base = { source: 'ルーンファクトリー4', status: '楽譜あり', instruments: ['オカリナ'], addedDate: '2026-12-17' };
   return [
-    Object.assign({}, base, { id: 'rf4-spring-in-selfia', title: 'RF4 Spring in Selfia', key: 'G major', scoreFile: 'RF4 Spring in Selfia.json' }),
-    Object.assign({}, base, { id: 'rf4-tears', title: 'RF4 Tears of the Elder Wind Dragon', key: 'D minor', scoreFile: 'RF4 Tears of the Elder Wind Dragon.json', memo: '中間部の音は要確認' }),
+    Object.assign({}, base, { id: 'rf4-spring-in-selfia', title: 'RF4 Spring in Selfia', keyPerformance: 'G major', scoreFile: 'RF4 Spring in Selfia.json' }),
+    Object.assign({}, base, { id: 'rf4-tears', title: 'RF4 Tears of the Elder Wind Dragon', keyPerformance: 'D minor', scoreFile: 'RF4 Tears of the Elder Wind Dragon.json', memo: '中間部の音は要確認' }),
     Object.assign({}, base, { id: 'rf4-festival', title: 'RF4 Festival', scoreFile: 'RF4 Festival.json' }),
     Object.assign({}, base, { id: 'rf4-title', title: 'RF4 Rune Factory Title', scoreFile: 'RF4 Rune Factory Title.json' }),
-    Object.assign({}, base, { id: 'rf4-selfia-plain', title: 'RF4 Selfia Plain', key: 'C minor', scoreFile: 'RF4 Selfia Plain.json' }),
-    { id: 'ghibli', title: 'ジブリ', source: 'ジブリ', status: '楽譜あり', instruments: ['オカリナ'], key: 'F major', scoreFile: 'ジブリ.json', addedDate: '2026-12-17' },
-    { id: 'zelda-lullaby', title: 'ゼルダの子守唄', source: 'ゼルダの伝説 時のオカリナ', status: '楽譜あり', instruments: ['オカリナ'], key: 'G major', scoreFile: null, memo: 'ミ始まり', addedDate: '2026-12-17' },
+    Object.assign({}, base, { id: 'rf4-selfia-plain', title: 'RF4 Selfia Plain', keyPerformance: 'C minor', scoreFile: 'RF4 Selfia Plain.json' }),
+    { id: 'ghibli', title: 'ジブリ', source: 'ジブリ', status: '楽譜あり', instruments: ['オカリナ'], keyPerformance: 'F major', scoreFile: 'ジブリ.json', addedDate: '2026-12-17' },
+    { id: 'zelda-lullaby', title: 'ゼルダの子守唄', source: 'ゼルダの伝説 時のオカリナ', status: '楽譜あり', instruments: ['オカリナ'], keyPerformance: 'G major', scoreFile: null, memo: 'ミ始まり', addedDate: '2026-12-17' },
   ].map(sgNormalize);
 }
 function sgSerialize() {
@@ -10964,11 +10967,13 @@ function sgRender() {
   list.forEach(x => {
     const row = document.createElement('div');
     row.className = 'sg-row';
-    const meta = [x.source, x.instruments.join('・'), x.key,
-      x.tempo ? '♩=' + x.tempo : '', x.timeSignature,
-      (x.rangeLow || x.rangeHigh) ? (x.rangeLow + '〜' + x.rangeHigh) : '',
-      x.difficulty ? '難易度' + x.difficulty : '',
-      x.lastPracticed ? '最終練習 ' + x.lastPracticed : ''].filter(Boolean).join('　');
+    const keyText = (x.keyOriginal && x.keyPerformance && x.keyOriginal !== x.keyPerformance)
+      ? '原曲 ' + x.keyOriginal + ' → 演奏 ' + x.keyPerformance
+      : (x.keyPerformance || x.keyOriginal || '');
+    const meta = [x.source, x.instruments.join('・'), keyText,
+      x.tempo ? '♩=' + x.tempo : '',
+      (x.rangeLow || x.rangeHigh) ? '音域 ' + x.rangeLow + '〜' + x.rangeHigh : '',
+      x.difficulty ? '難易度' + x.difficulty : ''].filter(Boolean).join('　');
     row.innerHTML =
       '<div class="sg-main"><span class="sg-title">' + sgEsc(x.title) + '</span> ' +
       '<span class="sg-badge" data-st="' + sgEsc(x.status) + '">' + sgEsc(x.status) + '</span>' +
@@ -11071,6 +11076,7 @@ async function sgSaveToGitHub() {
 }
 function sgFormOpen() { const c = $('sgFormCard'); return !!(c && c.style.display !== 'none'); }
 function sgOpenForm(song) {
+  sgPendingAuto = null;
   sgEditingId = song ? song.id : null;
   const x = song || sgNormalize({ addedDate: sgToday() });
   $('sgFormTitle').textContent = song ? '曲を編集： ' + x.title : '曲を追加';
@@ -11080,16 +11086,12 @@ function sgOpenForm(song) {
   document.querySelectorAll('#sgF_instruments input[type=checkbox]').forEach(cb => {
     cb.checked = x.instruments.includes(cb.value);
   });
-  $('sgF_key').value = x.key;
+  $('sgF_keyOriginal').value = x.keyOriginal;
+  $('sgF_keyPerformance').value = x.keyPerformance;
   $('sgF_tempo').value = x.tempo == null ? '' : x.tempo;
-  $('sgF_timeSignature').value = x.timeSignature;
   $('sgF_difficulty').value = x.difficulty == null ? '' : x.difficulty;
-  $('sgF_rangeLow').value = x.rangeLow;
-  $('sgF_rangeHigh').value = x.rangeHigh;
   $('sgF_scoreFile').value = x.scoreFile || '';
   $('sgF_url').value = x.url;
-  $('sgF_addedDate').value = x.addedDate;
-  $('sgF_lastPracticed').value = x.lastPracticed;
   $('sgF_memo').value = x.memo;
   $('sgFormCard').style.display = '';
   $('sgF_title').focus();
@@ -11100,24 +11102,23 @@ function sgSubmitForm() {
   const title = $('sgF_title').value.trim();
   if (!title) { sgMsg('曲名を入力してください。'); $('sgF_title').focus(); return; }
   const instruments = [...document.querySelectorAll('#sgF_instruments input[type=checkbox]:checked')].map(cb => cb.value);
-  const data = sgNormalize({
+  const prev = sgSongs.find(x => x.id === sgEditingId) || {};
+  const auto = sgPendingAuto || {};
+  const data = sgNormalize(Object.assign({}, prev, auto, {
     id: sgEditingId || sgNewId(),
     title,
     source: $('sgF_source').value.trim(),
     status: $('sgF_status').value,
     instruments,
-    key: $('sgF_key').value.trim(),
+    keyOriginal: $('sgF_keyOriginal').value.trim(),
+    keyPerformance: $('sgF_keyPerformance').value.trim(),
     tempo: $('sgF_tempo').value,
-    timeSignature: $('sgF_timeSignature').value.trim(),
     difficulty: $('sgF_difficulty').value,
-    rangeLow: $('sgF_rangeLow').value.trim(),
-    rangeHigh: $('sgF_rangeHigh').value.trim(),
     scoreFile: $('sgF_scoreFile').value.trim() || null,
     url: $('sgF_url').value.trim(),
-    addedDate: $('sgF_addedDate').value || sgToday(),
-    lastPracticed: $('sgF_lastPracticed').value,
     memo: $('sgF_memo').value.trim(),
-  });
+  }));
+  sgPendingAuto = null;
   const i = sgSongs.findIndex(x => x.id === data.id);
   if (i >= 0) sgSongs[i] = data; else sgSongs.push(data);
   sgCloseForm();
@@ -11138,31 +11139,67 @@ function sgOpenScore(x) {
   setView('score');
   ghLoad('score_app/' + x.scoreFile, x.scoreFile);
 }
-function sgPrefillFromCurrent() {
-  const instMap = { ocarina: 'オカリナ', hulusi: '葫芦丝', dongxiao: '洞箫', whistle: 'ティンホイッスル', recorder: 'アルトリコーダー' };
+function sgScoreKeyText() {
   const tonicNames = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   const typeNames = { major: 'major', natminor: 'natural minor', harminor: 'harmonic minor', melminor: 'melodic minor' };
-  let key = '';
   if (S.scaleChoice && typeof S.scaleChoice.tonic === 'number') {
-    key = tonicNames[((S.scaleChoice.tonic % 12) + 12) % 12] + ' ' + (typeNames[S.scaleChoice.type] || S.scaleChoice.type || '');
+    return (tonicNames[((S.scaleChoice.tonic % 12) + 12) % 12] + ' ' +
+      (typeNames[S.scaleChoice.type] || S.scaleChoice.type || '')).trim();
   }
+  return '';
+}
+function sgCurrentRange() {
   const pitches = S.notes.filter(n => n.p !== null && n.p !== undefined).map(n => n.p);
+  if (!pitches.length) return null;
   const nm = p => AC_NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);
+  return { rangeLow: nm(Math.min(...pitches)), rangeHigh: nm(Math.max(...pitches)) };
+}
+/* 楽譜をGitHubに保存したあと、紐づく曲リスト項目へ音域・演奏用の調・テンポを自動反映する。
+   項目が無ければ作らず、案内文だけ返す。失敗しても楽譜保存自体は成功扱い。 */
+async function sgAutoUpdateFromScore(savedPath) {
+  const fileName = String(savedPath || '').split('/').pop();
+  try {
+    const r0 = await ghApi('songs.json');
+    if (r0.status === 404) return '曲リスト（songs.json）がまだ無いため、音域は未反映です';
+    if (!r0.ok) return '曲リストへの音域反映はできませんでした';
+    const j = await r0.json();
+    if (!j.content) return '曲リストへの音域反映はできませんでした';
+    const songs = sgParse(b64dec(j.content));
+    const x = songs.find(s2 => s2.scoreFile === fileName);
+    if (!x) return '曲リストに「' + fileName + '」の項目が無いため、音域は未反映です（曲リストで楽譜ファイルを紐づけると次回から自動反映されます）';
+    const range = sgCurrentRange();
+    if (range) { x.rangeLow = range.rangeLow; x.rangeHigh = range.rangeHigh; }
+    const key = sgScoreKeyText();
+    if (key) x.keyPerformance = key;
+    if (S.tempo) x.tempo = S.tempo;
+    const body = { message: 'Auto-update song range: ' + x.title,
+      content: b64enc(JSON.stringify({ _readme: SG_README, songs }, null, 2) + '\n'), sha: j.sha };
+    const r = await ghApi('songs.json', {
+      method: 'PUT',
+      headers: Object.assign(ghHeaders(), { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) return '曲リストへの音域反映はできませんでした (' + r.status + ')';
+    /* 画面側のリストにも反映（未保存変更がある場合はそちらを優先して触らない） */
+    if (sgLoaded && !sgDirty) { sgSongs = songs; sgCacheSave(); sgRender(); }
+    return '曲リストの音域' + (range ? '（' + range.rangeLow + '〜' + range.rangeHigh + '）' : '') + '・演奏用の調・テンポを自動更新しました';
+  } catch (e) {
+    return '曲リストへの音域反映はできませんでした： ' + e.message;
+  }
+}
+function sgPrefillFromCurrent() {
+  const instMap = { ocarina: 'オカリナ', hulusi: '葫芦丝', dongxiao: '洞箫', whistle: 'ティンホイッスル', recorder: 'アルトリコーダー' };
   sgOpenForm(null);
+  sgPendingAuto = sgCurrentRange() || {};
   $('sgF_title').value = S.title || '';
   $('sgF_status').value = '楽譜あり';
   document.querySelectorAll('#sgF_instruments input[type=checkbox]').forEach(cb => {
     cb.checked = cb.value === instMap[S.instrument];
   });
-  $('sgF_key').value = key.trim();
+  $('sgF_keyPerformance').value = sgScoreKeyText();
   $('sgF_tempo').value = S.tempo || '';
-  $('sgF_timeSignature').value = S.timeSig || '';
-  if (pitches.length) {
-    $('sgF_rangeLow').value = nm(Math.min(...pitches));
-    $('sgF_rangeHigh').value = nm(Math.max(...pitches));
-  }
   $('sgF_scoreFile').value = (S.title || '無題').replace(/[\/:*?"<>|\\]/g, '_') + '.json';
-  sgMsg('現在の楽譜の内容を入力しました。確認して「リストに反映」を押してください。');
+  sgMsg('現在の楽譜の内容を入力しました（音域も自動取得済み）。確認して「リストに反映」を押してください。');
 }
 function wireSongsView() {
   $('viewSongsBtn').addEventListener('click', e => { setView('songs'); e.currentTarget.blur(); });
