@@ -74,6 +74,64 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   /* 音域ステータスのチップ（rangeStatusLine 内） */
   #rangeStatusLine .chip{font-size:11px;padding:1px 8px;line-height:1.6}
   .chip.warn{background:var(--chip-warn-bg);border-color:var(--chip-warn-line);color:var(--chip-warn-ink)}
+
+  /* ===== Dorico風パレット：右端アイコンレール＋カテゴリパネル（2026-12-17） =====
+     項目はパネルに収め、レールのアイコンで開閉する。広い画面ではパネルが本文を
+     押し、狭い画面では重なるシートになる。スマホではレールが下部バーになる */
+  body.pal-rail{padding-right:54px;transition:padding .22s ease}
+  @media (min-width:1100px){ body.pal-rail.pal-open{padding-right:326px} }
+  #palRail{position:fixed;right:0;top:0;bottom:0;width:54px;z-index:145;background:var(--header);
+    display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:66px 5px 10px;
+    box-shadow:-2px 0 10px rgba(20,31,43,.35)}
+  .pal-rail-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    height:54px;padding:4px 0;border:1px solid transparent;border-radius:9px;background:transparent;
+    color:#f6f1e7;font-size:10px;line-height:1;cursor:pointer}
+  .pal-rail-btn svg{width:21px;height:21px;flex:0 0 auto}
+  .pal-rail-btn:hover{background:rgba(230,160,132,.28)}
+  .pal-rail-btn.on{background:var(--salmon);color:#22303f;font-weight:700}
+  .pal-rail-btn:focus-visible{outline:2px solid var(--salmon);outline-offset:1px}
+  #palPanel{position:fixed;right:54px;top:0;bottom:0;width:272px;max-width:calc(100vw - 54px);z-index:144;
+    background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(20,31,43,.22);
+    transform:translateX(calc(100% + 56px));transition:transform .22s ease;overflow-y:auto;overflow-x:hidden;
+    padding:16px 14px 22px;visibility:hidden}
+  body.pal-open #palPanel{transform:none;visibility:visible}
+  .pal-sec{display:none}
+  .pal-sec.on{display:block}
+  .pal-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    border-bottom:2px solid var(--salmon);padding-bottom:7px;margin-bottom:12px}
+  .pal-sec-head h3{margin:0;font-size:15px;letter-spacing:.04em}
+  .pal-close{width:30px;height:30px;padding:0;border-radius:8px;font-size:15px;line-height:1}
+  #palCtxNote{font-size:11.5px;color:var(--sub);margin:-4px 0 10px}
+  #palPanel .grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:none;padding:0;margin-bottom:6px}
+  #palPanel .grp-label{display:none}
+  #palPanel button{height:36px;padding:0 10px;font-size:13px;border-radius:8px;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  #palPanel .notebtn{width:38px;height:46px;padding:3px 0 0}
+  #palPanel .notebtn svg{width:19px;height:30px}
+  #palPanel .ornbtn{min-width:38px}
+  #palPanel button.danger{color:var(--sub);border-color:var(--btnline)}
+  #palPanel button.danger:hover,#palPanel button.danger:focus-visible{color:var(--warn);border-color:#d9a08f;background:var(--danger-hover)}
+  #palPanel .hint{font-size:11.5px;color:var(--sub);border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:var(--panel2)}
+  .pal-foot{margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--sub);line-height:1.7}
+  #contextHint{height:auto;white-space:normal;margin:0 0 12px;padding:8px 10px}
+  /* 旧パレット置き場（中身はパネルへ移動済み）は畳む */
+  #notePalette,#contextRow{display:none!important}
+  /* ポップオーバーはパネルの左隣に固定表示（パネルのスクロールに切られない） */
+  #addNotePop,#modPop{position:fixed;right:336px;top:150px;left:auto;z-index:160;max-width:min(92vw,340px)}
+  @media (max-width:1099px){ #addNotePop,#modPop{right:64px} }
+  @media (max-width:760px){
+    body.pal-rail{padding-right:0;padding-bottom:58px}
+    #palRail{left:0;right:0;top:auto;bottom:0;width:auto;height:58px;flex-direction:row;
+      padding:5px 6px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(20,31,43,.35)}
+    .pal-rail-btn{flex:1;height:auto;min-width:0}
+    #palPanel{left:0;right:0;top:auto;bottom:58px;width:auto;max-width:none;max-height:48vh;
+      border-left:none;border-top:1px solid var(--line);border-radius:14px 14px 0 0;
+      transform:translateY(calc(100% + 60px));box-shadow:0 -8px 24px rgba(20,31,43,.25)}
+    #addNotePop,#modPop{left:8px;right:8px;top:auto;bottom:calc(58px + 48vh + 8px);max-width:none}
+    #kbCard.kb-fixed{bottom:58px}
+    #recChip{bottom:70px}
+    .trip-suggest{bottom:70px}
+  }
   /* 範囲選択中のコンテキストバー */
   #rangeBar{display:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px 8px;align-items:center;
     height:100%;box-sizing:border-box;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 7px}
@@ -455,9 +513,9 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   /* 印刷：UIを隠し、シートがそのまま印刷ページになる */
   @media print{
     :root{--ink:#22303f;--sub:#6d6a61;--panel:#fff;--panel2:#fff;--bg:#fff;--line:#ddd}
-    header.appbar,#tapBar,#recGuide,#recChip,#tabBar,.card-head,.sticky-edit,
+    header.appbar,#tapBar,#recGuide,#recChip,#tabBar,.card-head,.sticky-edit,#palRail,#palPanel,
     #tripSuggest,#kbCard,#kbSpacer,.layout,#jianpuCard,#dragTip,#helpModal{display:none!important}
-    body{background:#fff}
+    body{background:#fff;padding:0!important}
     main{max-width:none;padding:0}
     .card{border:none;box-shadow:none;padding:0;margin:0;background:#fff}
     #staffWrap{overflow:visible;margin:0;padding:0}
@@ -1070,7 +1128,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>音価変更</td><td>音価パレット（または数字キー）を押すと、選択中の音が必ずその長さになります。範囲選択して押すと、範囲全体が先頭の音程の1音にまとまります（タイでつながった2音を選んで2分音符、が一発でできます）。短くした分は後ろに休符が入り、長くした分は後ろの音・休符を食べて伸びます（小節線もまたげます）。後ろの音の位置はズレません</td></tr><tr><td>ドラッグで入れ替え</td><td>音符を横にドラッグすると、落とした先の音と入れ替わります（緑が相手）。Altキーを押しながらだと入れ替えではなく、その位置へ移動（挿入）します。縦ドラッグは音程変更、空白部からのドラッグは範囲選択、Escでドラッグ取消です</td></tr>
         <tr><td>連桁（ビーム）</td><td>連続する8分・16分・32分音符は、拍のまとまりごとに連桁でつないで表示します（6/8では付点4分ごと）。休符や三連符で区切られます</td></tr>
         <tr><td>1行の小節数</td><td>五線譜の上の「表示」グループの「1行」で、1段に入れる小節数を選べます（自動＝幅に合わせて詰める／2〜8小節＝固定。弱起小節も1小節として数えます）。ズームしてもその行割りは変わりません</td></tr>
-        <tr><td>編集バー</td><td>五線譜の上の編集バーは、選択状態に合わせて表示が切り替わります。音符を選択中はその音への操作、範囲を選択中は範囲用の操作（コピー／ペースト／音程貼る／休符化／削除）、装飾音を選択中は装飾音用の表示になります。音価パレットはどの状態でも使えます</td></tr>
+        <tr><td>編集パレット</td><td>右端のアイコン（スマホでは下部バー）を押すと、カテゴリ（音価／付け物／小節／拍子・調／反復／表現／区切り／編集）のパネルが開きます。同じアイコン・×・Escで閉じます。パネルの中身は選択状態に合わせて切り替わります（単音選択中はその音への操作、範囲選択中は範囲用の操作）。音価と付け物はどの状態でも使えます</td></tr>
         <tr><td>範囲選択中の移調</td><td>範囲の音程移動はキー操作です：<kbd>↑</kbd><kbd>↓</kbd>で半音、<kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>でオクターブ（装飾音も主音に付いて動きます）。全ての音を選択しているときは曲全体の移調になり、調号も一緒に移ります</td></tr>
         <tr><td><kbd>Insert</kbd> / <kbd>Shift</kbd>+<kbd>Insert</kbd></td><td>選択中の小節の前／後に、拍子分の休符で埋まった空の小節を挿入</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Delete</kbd></td><td>選択中の小節を丸ごと削除（後ろが繰り上がります）。通常の <kbd>Delete</kbd>（音を休符にする）とは別です</td></tr>
@@ -1491,13 +1549,139 @@ try { editCollapsed = localStorage.getItem('scoreapp.editCollapsed') === '1'; } 
 /* 編集クラスタの開閉を反映する。persist=true のときだけ保存する
    （録音中の一時的な畳みは保存せず、終わったら元の状態に戻す） */
 function applyEditCollapsed(state, persist) {
-  editCollapsed = !!state;
-  const se = $('stickyEdit');
-  if (se) se.classList.toggle('collapsed', editCollapsed);
-  const btn = $('editCollapseBtn');
-  if (btn) btn.textContent = editCollapsed ? '▾ 開く' : '▴ 畳む';
-  if (persist) { try { localStorage.setItem('scoreapp.editCollapsed', editCollapsed ? '1' : '0'); } catch (e) {} }
+  /* 旧・編集クラスタの畳みはパレットパネルの開閉に引き継いだ */
+  if (typeof setPalOpen === 'function' && document.getElementById('palRail')) setPalOpen(!state, persist);
+  else editCollapsed = !!state;
 }
+/* ===== Dorico風パレット（右レール＋カテゴリパネル） =====
+   既存の機能グループ（.grp）をそのままパネルへ移し、ハンドラは一切変えない。
+   単音用／範囲用の複製グループは data-ctx で出し分ける（updateContextBar） */
+const PAL_CATS = [
+  { id: 'dur',   name: '音価',     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8" cy="18" rx="4.4" ry="3.1" transform="rotate(-16 8 18)" fill="currentColor"/><line x1="12.2" y1="17" x2="12.2" y2="3" stroke="currentColor" stroke-width="1.8"/><path d="M12.2 3 C16.4 4.2 17.8 7.4 15.8 11.2 C17.1 7.8 15.9 5.8 12.2 7.2 Z" fill="currentColor"/></svg>' },
+  { id: 'orn',   name: '付け物',   icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15 A 9.5 7.5 0 0 1 21 15" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12.6" r="2.1" fill="currentColor"/><path d="M5 20 L19 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+  { id: 'meas',  name: '小節',     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="4" x2="4" y2="20" stroke="currentColor" stroke-width="1.6"/><line x1="20" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="3.2"/><line x1="4" y1="8" x2="20" y2="8" stroke="currentColor" stroke-width="1.2"/><line x1="4" y1="16" x2="20" y2="16" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>' },
+  { id: 'key',   name: '拍子・調', icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="9" y1="3" x2="9" y2="21" stroke="currentColor" stroke-width="2"/><line x1="15.5" y1="3" x2="15.5" y2="21" stroke="currentColor" stroke-width="2"/><line x1="4.5" y1="10" x2="19.5" y2="7.6" stroke="currentColor" stroke-width="2.6"/><line x1="4.5" y1="16.6" x2="19.5" y2="14.2" stroke="currentColor" stroke-width="2.6"/></svg>' },
+  { id: 'rep',   name: '反復',     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="7" y1="4" x2="7" y2="20" stroke="currentColor" stroke-width="3.2"/><line x1="11.5" y1="4" x2="11.5" y2="20" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="9" r="1.9" fill="currentColor"/><circle cx="16.5" cy="15" r="1.9" fill="currentColor"/></svg>' },
+  { id: 'expr',  name: '表現',     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="18" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="17" fill="currentColor">f</text></svg>' },
+  { id: 'split', name: '区切り',   icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="3" x2="12" y2="21" stroke="currentColor" stroke-width="2" stroke-dasharray="3.4 3"/><path d="M4 8 L8.5 12 L4 16" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M20 8 L15.5 12 L20 16" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>' },
+  { id: 'edit',  name: '編集',     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 L19.5 8.5 L9 19 L4.5 19.5 L5 15 Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><line x1="13.5" y1="6.5" x2="17.5" y2="10.5" stroke="currentColor" stroke-width="1.9"/></svg>' },
+];
+let palCat = 'dur';   /* 開いている（最後に開いた）カテゴリ */
+let palOpen = true;   /* パネルの開閉。既定は音価を開いて発見しやすく */
+try {
+  const c = localStorage.getItem('scoreapp.palCat');
+  if (PAL_CATS.some(x => x.id === c)) palCat = c;
+  const o = localStorage.getItem('scoreapp.palOpen');
+  if (o !== null) palOpen = o === '1';
+  else if (editCollapsed) palOpen = false;   /* 旧・畳み状態からの引き継ぎ */
+} catch (e) {}
+function palSave() {
+  try {
+    localStorage.setItem('scoreapp.palCat', palCat);
+    localStorage.setItem('scoreapp.palOpen', palOpen ? '1' : '0');
+  } catch (e) {}
+}
+function setPalOpen(open, persist) {
+  palOpen = !!open;
+  document.body.classList.toggle('pal-open', palOpen);
+  editCollapsed = !palOpen;
+  const btn = $('editCollapseBtn');
+  if (btn) btn.textContent = palOpen ? '▸ パレットを畳む' : '◂ パレット';
+  document.querySelectorAll('.pal-rail-btn').forEach(b => {
+    const on = palOpen && b.dataset.cat === palCat;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  if (persist) palSave();
+  /* 広い画面ではパネルが本文を押すので、譜面の幅に合わせて描き直す */
+  if (window.innerWidth >= 1100 && typeof renderStaff === 'function' && (typeof curView === 'undefined' || curView === 'score')) {
+    clearTimeout(setPalOpen._t);
+    setPalOpen._t = setTimeout(() => { try { renderStaff(); } catch (e) {} }, 240);
+  }
+}
+function openPalCat(id) {
+  if (palOpen && palCat === id) { setPalOpen(false, true); return; }   /* 同じアイコンで閉じる */
+  palCat = id;
+  document.querySelectorAll('.pal-sec').forEach(sec =>
+    sec.classList.toggle('on', sec.dataset.cat === id));
+  setPalOpen(true, true);
+}
+function initPaletteRail() {
+  if ($('palRail')) return;
+  const rail = document.createElement('nav');
+  rail.id = 'palRail'; rail.className = 'score-view';
+  rail.setAttribute('aria-label', '編集パレット');
+  const panel = document.createElement('aside');
+  panel.id = 'palPanel'; panel.className = 'score-view';
+  panel.setAttribute('aria-label', '編集パネル');
+  const ctxNote = document.createElement('div');
+  ctxNote.id = 'palCtxNote';
+  panel.appendChild(ctxNote);
+  const hint = $('contextHint');
+  if (hint) panel.appendChild(hint);
+  /* グループをカテゴリへ振り分ける。単音用（editPalette/notePalette）と
+     範囲用（rangeBar）の複製は data-ctx を付けて両方収める */
+  const groupsByCat = {};
+  const collect = (root, ctx) => {
+    if (!root) return;
+    root.querySelectorAll(':scope .grp, :scope .pal-row > .grp, :scope .ctx-row > .grp').forEach(g => {
+      const lab = g.querySelector('.grp-label');
+      const name = lab ? lab.textContent.trim() : '';
+      const cat = PAL_CATS.find(c => c.name === name);
+      if (!cat) return;
+      g.dataset.ctx = ctx;
+      (groupsByCat[cat.id] = groupsByCat[cat.id] || []).push(g);
+    });
+  };
+  collect($('notePalette'), 'always');
+  collect($('editPalette'), 'single');
+  collect($('rangeBar'), 'range');
+  PAL_CATS.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pal-rail-btn';
+    btn.dataset.cat = cat.id;
+    btn.title = cat.name + '（クリックで開閉）';
+    btn.setAttribute('aria-label', cat.name);
+    btn.innerHTML = cat.icon + '<span>' + cat.name + '</span>';
+    btn.addEventListener('click', e => { openPalCat(cat.id); e.currentTarget.blur(); });
+    rail.appendChild(btn);
+    const sec = document.createElement('section');
+    sec.className = 'pal-sec' + (cat.id === palCat ? ' on' : '');
+    sec.dataset.cat = cat.id;
+    const head = document.createElement('div');
+    head.className = 'pal-sec-head';
+    head.innerHTML = '<h3>' + cat.name + '</h3>';
+    const close = document.createElement('button');
+    close.type = 'button'; close.className = 'pal-close';
+    close.textContent = '×'; close.title = 'パネルを閉じる（Esc）';
+    close.setAttribute('aria-label', 'パネルを閉じる');
+    close.addEventListener('click', e => { setPalOpen(false, true); e.currentTarget.blur(); });
+    head.appendChild(close);
+    sec.appendChild(head);
+    (groupsByCat[cat.id] || []).forEach(g => sec.appendChild(g));
+    if (cat.id === 'orn') {
+      const lk = $('scaleLockBtn2');
+      if (lk) { const w = document.createElement('div'); w.className = 'grp'; w.dataset.ctx = 'always'; w.appendChild(lk); sec.appendChild(w); }
+    }
+    if (cat.id === 'edit') {
+      const chip = document.querySelector('#rangeBar .chip.hint');
+      if (chip) { const w = document.createElement('div'); w.className = 'grp'; w.dataset.ctx = 'range'; w.appendChild(chip); sec.appendChild(w); }
+    }
+    panel.appendChild(sec);
+  });
+  const foot = document.createElement('div');
+  foot.className = 'pal-foot';
+  foot.textContent = 'アイコンでカテゴリを切り替え。同じアイコン・×・Escで閉じます。選択状態（単音／範囲）に合わせて中身が切り替わります。';
+  panel.appendChild(foot);
+  document.body.appendChild(panel);
+  document.body.appendChild(rail);
+  document.body.classList.add('pal-rail');
+  /* ポップオーバーはパネルの外（body直下）へ。固定位置で出す */
+  ['addNotePop', 'modPop'].forEach(id => { const el = $(id); if (el) document.body.appendChild(el); });
+  setPalOpen(palOpen, false);
+}
+
 /* 小節インデックスを指定数ずつ段（システム）に分ける純粋関数。
    measures 配列の先頭がアウフタクト小節でも、それも1小節として数える */
 function groupSystemsFor(count, mpl) {
@@ -4970,11 +5154,20 @@ function ctxState() {
 }
 function updateContextBar() {
   const st = ctxState();
-  const ep = $('editPalette'), sb = $('selBar'), rb = $('rangeBar');
-  if (!ep || !sb || !rb) return;
-  const mg = $('measureGroup'), ng = $('noteOpsGroup'), gdb = $('graceDelBtn');
-  const sep = ep.querySelector('.pal-sep');
-  rb.style.display = (st === 'range') ? 'flex' : 'none';
+  const sb = $('selBar');
+  if (!sb) return;
+  const gdb = $('graceDelBtn');
+  /* パレット内の単音用／範囲用グループを状態で出し分ける。
+     音価・付け物（always）はどの状態でも使える */
+  document.querySelectorAll('#palPanel .grp[data-ctx]').forEach(g => {
+    const ctx = g.dataset.ctx;
+    g.style.display = (ctx === 'always' || (st === 'range' ? ctx === 'range' : ctx === 'single')) ? '' : 'none';
+  });
+  const ctxNote = $('palCtxNote');
+  if (ctxNote) ctxNote.textContent = {
+    none: '未選択（音符をクリックで選択）', single: '単音を選択中',
+    range: '範囲を選択中', grace: '装飾音を選択中', input: '入力モード中',
+  }[st] || '';
   sb.style.display = 'flex';
   const ri = $('rangeInfoText'), si = $('selInfo'), hint = $('contextHint');
   if (ri) ri.style.display = (st === 'range') ? '' : 'none';
@@ -4982,13 +5175,11 @@ function updateContextBar() {
   if (hint) {
     hint.style.display = (st === 'grace' || st === 'input') ? 'flex' : 'none';
     hint.textContent = st === 'grace'
-      ? '装飾音を選択中：上のパレットで長さを変更、ドラッグで音程変更'
-      : '入力モード中：上のパレットで音価を選んで入力';
+      ? '装飾音を選択中：音価カテゴリで長さを変更、ドラッグで音程変更'
+      : '入力モード中：音価カテゴリで音価を選んで入力';
   }
   if (gdb) gdb.style.display = (st === 'grace') ? '' : 'none';
-  /* 編集パレットは未選択でも全行・全ボタンを常時表示して行構成を固定する
-     （未選択時に押しても各ハンドラが無効動作する） */
-  ep.style.display = (st === 'range' || st === 'grace' || st === 'input') ? 'none' : '';
+  /* 未選択でも単音用ボタンを表示する（押しても各ハンドラが無効動作する） */
   if (st === 'range') {
     const r = selRangeIdx();
     const cnt = r ? (r[1] - r[0] + 1) : 0;
@@ -5322,11 +5513,11 @@ function openAddPop(anchorBtn) {
   const st = paletteShownState();
   addPop.dur = st.base; addPop.dot = st.dot; addPop.tup = st.tup;
   refreshAddPop();
-  const btn = anchorBtn || $('addAfterBtn'), host = $('stickyEdit');
-  if (btn && host) {
-    const br = btn.getBoundingClientRect(), hr = host.getBoundingClientRect();
-    pop.style.left = Math.max(4, Math.min(br.left - hr.left, Math.max(4, hr.width - 280))) + 'px';
-  }
+  const btn = anchorBtn || $('addAfterBtn');
+  if (btn && window.innerWidth > 760) {
+    const br = btn.getBoundingClientRect();
+    pop.style.top = Math.max(8, Math.min(br.top, window.innerHeight - 170)) + 'px';
+  } else pop.style.top = '';
   pop.style.display = '';
 }
 function closeAddPop() {
@@ -5544,6 +5735,10 @@ function openModPop() {
   $('modBpmInput').value = (ex && ex.bpm) || pv.bpm;
   $('modClearBtn').style.display = ex ? '' : 'none';
   updateModKeyName();
+  if (window.innerWidth > 760) {
+    const b = [$('modChangeBtn'), $('modChangeBtn2')].find(x => x && x.offsetParent !== null);
+    if (b) pop.style.top = Math.max(8, Math.min(b.getBoundingClientRect().top, window.innerHeight - 260)) + 'px';
+  } else pop.style.top = '';
   pop.style.display = '';
 }
 function closeModPop() {
@@ -9253,6 +9448,7 @@ function onKeyDown(e) {
     e.preventDefault();
     if (rec) stopRecording();
     else if (S.inputMode) toggleInputMode(false);
+    else if (palOpen) setPalOpen(false, true);   /* まずパネルを閉じる。選択は残す */
     else {
       /* 選択解除 */
       accSel = null;
@@ -9927,6 +10123,7 @@ function setView(v) {
   if (from === 'audio' && v !== 'audio') { acPause(); acStopRef(); acStopLoop(); }
   curView = v;
   document.querySelectorAll('.score-view').forEach(el => { el.style.display = (v === 'score') ? '' : 'none'; });
+  document.body.classList.toggle('pal-rail', v === 'score');
   /* 楽譜以外の画面ではヘッダーの楽譜用コントロール（曲名・楽器・拍子等）も隠してすっきりさせる */
   document.querySelectorAll('header.appbar .tb-group, header.appbar .tb-sep').forEach(el => { el.style.display = (v === 'score') ? '' : 'none'; });
   const as = $('audioScreen');
@@ -10700,7 +10897,7 @@ function init() {
   wireEvents();
   wireAudioView();
   wireSongsView();
-  applyEditCollapsed(editCollapsed, false); /* 保存済みの開閉状態を復元 */
+  initPaletteRail();   /* Dorico風パレット（右レール＋パネル）を構築 */
   renderTabBar();
   try { if (localStorage.getItem('scoreapp.kbLock') === '1') setKbLock(true); } catch (e) {}
   renderAll();
