@@ -140,6 +140,41 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   .view-tabs button{border:none;border-radius:0;background:transparent;color:#f6f1e7;font-weight:700;padding:7px 16px}
   .view-tabs button.on{background:var(--salmon);color:#22303f}
   .view-tabs button:not(.on):hover{background:rgba(230,160,132,.25)}
+  /* 曲リスト画面（好きな曲DB） */
+  #songsScreen{max-width:980px}
+  .sg-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .sg-toolbar input[type=text]{flex:1;min-width:160px}
+  #sgSaveState{font-size:12px;font-weight:700}
+  #sgSaveState.dirty{color:var(--warn)}
+  #sgSaveState.clean{color:var(--ok)}
+  .sg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+  .sg-chip{border-radius:999px;padding:4px 12px;font-size:12px}
+  .sg-chip.on{background:var(--on-bg);border-color:var(--salmon-d);color:var(--on-ink);font-weight:700}
+  .sg-row{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .sg-row:last-child{border-bottom:none}
+  .sg-main{flex:1;min-width:220px}
+  .sg-title{font-weight:700;font-size:15px}
+  .sg-meta{font-size:12px;color:var(--sub);margin-top:2px}
+  .sg-badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;border:1px solid var(--btnline);background:var(--panel2);color:var(--ink);white-space:nowrap}
+  .sg-badge[data-st="聞きたい"]{background:#e8eef7;color:#2f4a73}
+  .sg-badge[data-st="耳コピ中"]{background:#fdf0d8;color:#7a5410}
+  .sg-badge[data-st="楽譜あり"]{background:#e3f2e4;color:#27632f}
+  .sg-badge[data-st="練習中"]{background:#fde7dd;color:#8a3c14}
+  .sg-badge[data-st="演奏できる"]{background:var(--salmon);color:#22303f;border-color:var(--salmon-d)}
+  html[data-theme="dark"] .sg-badge[data-st="聞きたい"]{background:#2b3c5c;color:#c9d9f2}
+  html[data-theme="dark"] .sg-badge[data-st="耳コピ中"]{background:#57431a;color:#f5dfae}
+  html[data-theme="dark"] .sg-badge[data-st="楽譜あり"]{background:#23452a;color:#bfe6c6}
+  html[data-theme="dark"] .sg-badge[data-st="練習中"]{background:#5c3320;color:#f6cdb4}
+  .sg-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .sg-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+  @media (max-width:640px){.sg-form-grid{grid-template-columns:1fr}}
+  .sg-field label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+  .sg-field input[type=text],.sg-field input[type=number],.sg-field input[type=date],
+  .sg-field select,.sg-field textarea{width:100%;box-sizing:border-box;font-size:14px;padding:6px 8px;
+    border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--ink)}
+  .sg-field textarea{min-height:56px;resize:vertical}
+  .sg-wide{grid-column:1/-1}
+  .sg-inst{display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:4px}
   /* 音声チェック画面 */
   #audioScreen{max-width:760px}
   #acDrop{border:2px dashed var(--btnline);border-radius:12px;padding:26px 12px;text-align:center;color:var(--sub);cursor:pointer;background:var(--panel)}
@@ -443,6 +478,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   <span class="view-tabs" role="tablist" aria-label="画面切り替え">
     <button id="viewScoreBtn" class="on" role="tab" aria-selected="true" title="楽譜制作の画面">楽譜</button>
     <button id="viewAudioBtn" role="tab" aria-selected="false" title="録音・音声ファイルのピッチ確認画面">音声チェック</button>
+    <button id="viewSongsBtn" role="tab" aria-selected="false" title="好きな曲・演奏したい曲のリスト（曲DB）">曲リスト</button>
   </span>
   <span class="tb-sep"></span>
   <span class="tb-group">
@@ -1013,6 +1049,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>スラー</td><td>音を範囲選択して範囲バーの「スラー」を押すと、その範囲にスラーが付きます（同じ範囲でもう一度押すと外れます）。譜面上のスラーはクリックで選択でき、<kbd>Delete</kbd> で外せます。再生には影響しません</td></tr>
         <tr><td>繰り返し記号</td><td>小節を選んで（または音を選んで）「|: 反復」「反復 :|」を押すと、その小節に反復記号が付きます。再生では、反復終了までの区間を2回通ります（開始記号が無ければ曲頭、または直前の反復終了の次の小節から）。反復区間が複数あっても、入れ子になっていても、それぞれ繰り返します。1番括弧／2番括弧／3番括弧の組も区間ごとに付けられます<br>1番括弧／2番括弧／3番括弧：終わりの小節を選んで反復グループの「1番」、続く小節を選んで「2番」を押すと、五線の上に括弧が付きます。1番括弧の最後の小節に「反復 :|」を付けるのが通常の書き方です。再生では1回目に1番括弧を通って反復開始へ戻り、2回目は1番括弧を飛ばして2番括弧へ進みます。3つ目のフレーズも書きたいときは、2番括弧の最後の小節にも「反復 :|」を付けて、続く小節を「3番」にすると、同じ反復開始へ2回戻って3回通ります（1回目＝1番括弧、2回目＝2番括弧、3回目＝3番括弧）。もう一度押すと外れます</td></tr>
         <tr><td>小節の区切り</td><td>音を選んで区切りグループの「区切る」を押すと、その音の位置で小節が区切られ、前の小節が短い小節になります（休符では埋めません）。16分音符だけの小節や、曲頭の短い導入などに使えます。先頭の小節で使うと弱起小節になります。消すときは、区切りの直後の小節の先頭の音を選んで「区切り解除」を押します</td></tr>
+        <tr><td>曲リスト（好きな曲DB）</td><td>上部の「曲リスト」タブ。好きな曲・演奏したい曲をステータス（聞きたい／耳コピ中／楽譜あり／練習中／演奏できる）つきで管理できます。データはGitHubライブラリと同じ設定で app-data の songs.json に保存され、「楽譜を開く」で紐づいた楽譜を新しいタブで開けます。songs.json は読みやすいJSONなので、GitHubのWeb画面で直接編集してもOKです。「書き出し／読み込み」でファイルとしても持ち運べます</td></tr>
         <tr><td>音声チェック画面</td><td>上部の「楽譜／音声チェック」タブで画面を切り替えます。音声チェックでは、録音・動画ファイル（端末内だけで処理）を再生しながら音程（音名・ドレミ・Hz・セント）と直近8秒の動きを確認でき、0.5×／0.75×のスロー再生、±5秒移動、基準音（C〜B、オクターブ切替・持続）も使えます。感度スライダー（自動調整つき）は解析だけに効き、再生音量は変わりません。「検出した音を楽譜に入れる」で、その音を曲の末尾に追加して楽譜画面に戻れます。Space＝再生／一時停止、←→＝5秒移動（この画面では楽譜のショートカットは効きません）</td></tr>
         <tr><td>鍵盤クリック</td><td>音を1つ選んでいるときだけ、その音の音程が変わります（休符なら音符になります）。未選択時と範囲選択中は、音が鳴るだけで楽譜は変わりません。入力モード中は、押した音が次の音として入力されます</td></tr>
         <tr><td>チューナー</td><td>サイドの「チューナー（口笛）」で「聞き取り開始」を押すと、マイクで単音を聞き取り、音名・周波数・セントのずれと、五線上の位置を表示します。口笛や楽器の単音向けです（和音や歌声の混ざった音では推定がぶれることがあります）。音が小さいときは感度スライダー（自動調整つき）で増幅できます。「この音を楽譜に入れる」で、その音を曲の末尾に追加できます</td></tr>
@@ -1119,6 +1156,57 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <span id="acStatus" class="small"></span>
     </div>
     <p class="small">映像は表示されず、音だけが再生されます（フルスクリーンにならない方式）。グラフは直近8秒の音程の動き（横線1本＝半音）。スロー再生でも表示される音程は元の高さに直してあります。Space＝再生／一時停止、←→＝5秒移動。</p>
+  </div>
+</main>
+<main id="songsScreen" style="display:none">
+  <div class="card">
+    <h2>好きな曲リスト（曲DB）</h2>
+    <p class="small" style="margin:0">好きな曲・演奏したい曲のリストです。データはGitHubライブラリと同じ設定（owner / repo / token）で、
+    リポジトリ直下の <b>songs.json</b> に保存されます。songs.json は人が読めるJSONなので、GitHubのWeb画面で直接開いて編集しても大丈夫です。
+    トークンが無くても「読み込み」でファイルから表示でき、「書き出し」で保存できます。</p>
+    <div class="sg-toolbar">
+      <input type="text" id="sgSearch" placeholder="曲名・出典・メモで検索" aria-label="曲リスト検索">
+      <button id="sgAddBtn" class="primary">＋ 曲を追加</button>
+      <button id="sgFromScoreBtn" title="いま開いている楽譜の曲名・調・テンポ・音域などを入力済みにして追加します">現在の楽譜から登録</button>
+    </div>
+    <div class="sg-chips" id="sgChips" role="group" aria-label="ステータスで絞り込み"></div>
+    <div id="sgList"></div>
+    <p id="sgEmpty" class="small" style="display:none">表示できる曲がありません。</p>
+    <div class="sg-toolbar" style="border-top:1px solid var(--line);padding-top:10px">
+      <button id="sgSaveBtn" class="primary" title="songs.json をGitHubに保存します">GitHubに保存</button>
+      <span id="sgSaveState"></span>
+      <span style="flex:1"></span>
+      <button id="sgReloadBtn" title="GitHubの songs.json を読み直します">↻ GitHubから再読み込み</button>
+      <button id="sgExportBtn" title="songs.json としてダウンロードします">書き出し</button>
+      <button id="sgImportBtn" title="songs.json ファイルを読み込みます">読み込み</button>
+      <input type="file" id="sgImportFile" accept=".json,application/json" hidden>
+    </div>
+    <p id="sgStatus" class="small" style="margin:4px 0 0;min-height:16px"></p>
+  </div>
+  <div class="card" id="sgFormCard" style="display:none">
+    <h2 id="sgFormTitle">曲を追加</h2>
+    <div class="sg-form-grid">
+      <div class="sg-field"><label for="sgF_title">曲名 *</label><input type="text" id="sgF_title"></div>
+      <div class="sg-field"><label for="sgF_source">出典・アーティスト</label><input type="text" id="sgF_source" placeholder="例：ルーンファクトリー4"></div>
+      <div class="sg-field"><label for="sgF_status">ステータス</label><select id="sgF_status"></select></div>
+      <div class="sg-field"><label>楽器（複数可）</label><div class="sg-inst" id="sgF_instruments"></div></div>
+      <div class="sg-field"><label for="sgF_key">調</label><input type="text" id="sgF_key" placeholder="例：G major / D minor"></div>
+      <div class="sg-field"><label for="sgF_tempo">テンポ（BPM）</label><input type="number" id="sgF_tempo" min="20" max="300" placeholder="例：100"></div>
+      <div class="sg-field"><label for="sgF_timeSignature">拍子</label><input type="text" id="sgF_timeSignature" placeholder="例：3/4"></div>
+      <div class="sg-field"><label for="sgF_difficulty">難易度（1〜5、空欄可）</label><input type="number" id="sgF_difficulty" min="1" max="5"></div>
+      <div class="sg-field"><label for="sgF_rangeLow">音域（最低音）</label><input type="text" id="sgF_rangeLow" placeholder="例：A3"></div>
+      <div class="sg-field"><label for="sgF_rangeHigh">音域（最高音）</label><input type="text" id="sgF_rangeHigh" placeholder="例：C6"></div>
+      <div class="sg-field"><label for="sgF_scoreFile">楽譜ファイル（score_app/ のファイル名）</label><input type="text" id="sgF_scoreFile" placeholder="例：RF4 Festival.json"></div>
+      <div class="sg-field"><label for="sgF_url">参考リンク（原曲など）</label><input type="text" id="sgF_url" placeholder="https://…"></div>
+      <div class="sg-field"><label for="sgF_addedDate">追加日</label><input type="date" id="sgF_addedDate"></div>
+      <div class="sg-field"><label for="sgF_lastPracticed">最終練習日</label><input type="date" id="sgF_lastPracticed"></div>
+      <div class="sg-field sg-wide"><label for="sgF_memo">メモ</label><textarea id="sgF_memo" placeholder="好きな理由、耳コピの注意点など"></textarea></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="sgFormOk" class="primary">リストに反映</button>
+      <button id="sgFormCancel">キャンセル（Esc）</button>
+      <span class="small">反映したあと、下の「GitHubに保存」で確定します。</span>
+    </div>
   </div>
 </main>
 <script>
@@ -9114,6 +9202,10 @@ function setPitchByLetter(letter, sharp) {
 const DUR_KEYMAP = { 1: 192, 2: 96, 3: 48, 4: 24, 5: 12, 6: 6 };
 function onKeyDown(e) {
   /* 音声チェック画面では楽譜のショートカットを効かせない（Space/←→だけ音声用） */
+  if (curView === 'songs') {
+    if (e.key === 'Escape' && sgFormOpen()) { e.preventDefault(); sgCloseForm(); }
+    return;
+  }
   if (curView !== 'score') {
     if (formFocused()) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) acTogglePlay(); }
@@ -9827,24 +9919,27 @@ function wireEvents() {
 let curView = 'score';
 function setView(v) {
   if (v === curView) return;
+  const from = curView;
   if (v !== 'score') {
     if (typeof stopPlayback === 'function' && play) stopPlayback();
     if (tuner) stopTuner();
-  } else {
-    acPause();
-    acStopRef();
   }
+  if (from === 'audio' && v !== 'audio') { acPause(); acStopRef(); acStopLoop(); }
   curView = v;
   document.querySelectorAll('.score-view').forEach(el => { el.style.display = (v === 'score') ? '' : 'none'; });
-  /* 音声画面ではヘッダーの楽譜用コントロール（曲名・楽器・拍子等）も隠してすっきりさせる */
+  /* 楽譜以外の画面ではヘッダーの楽譜用コントロール（曲名・楽器・拍子等）も隠してすっきりさせる */
   document.querySelectorAll('header.appbar .tb-group, header.appbar .tb-sep').forEach(el => { el.style.display = (v === 'score') ? '' : 'none'; });
   const as = $('audioScreen');
   if (as) as.style.display = (v === 'audio') ? '' : 'none';
-  const bs = $('viewScoreBtn'), ba = $('viewAudioBtn');
-  if (bs) { bs.classList.toggle('on', v === 'score'); bs.setAttribute('aria-selected', v === 'score' ? 'true' : 'false'); }
-  if (ba) { ba.classList.toggle('on', v === 'audio'); ba.setAttribute('aria-selected', v === 'audio' ? 'true' : 'false'); }
+  const ss = $('songsScreen');
+  if (ss) ss.style.display = (v === 'songs') ? '' : 'none';
+  [['viewScoreBtn', 'score'], ['viewAudioBtn', 'audio'], ['viewSongsBtn', 'songs']].forEach(([id, name]) => {
+    const b = $(id);
+    if (b) { b.classList.toggle('on', v === name); b.setAttribute('aria-selected', v === name ? 'true' : 'false'); }
+  });
   if (v === 'audio') { acSyncSensUI(); acStartLoop(); }
-  else { acStopLoop(); renderStaff(); }
+  else if (v === 'songs') { sgEnsureLoaded(); }
+  else { renderStaff(); }
 }
 const AC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const AC_DOREMI = ['ド', 'ド#', 'レ', 'レ#', 'ミ', 'ファ', 'ファ#', 'ソ', 'ソ#', 'ラ', 'ラ#', 'シ'];
@@ -10209,6 +10304,380 @@ function wireAudioView() {
   acSyncSensUI();
 }
 
+
+/* ================= 曲リスト（好きな曲DB） =================
+   データは app-data 直下の songs.json（GitHubライブラリと同じ設定・トークン）。
+   人が読めるJSONにしてあるので、GitHubのWeb画面で直接編集してもよい。
+   トークンが無い環境でも、ファイルの読み込み／書き出しと
+   localStorageキャッシュだけで参照・編集できる。 */
+const SG_STATUSES = ['聞きたい', '耳コピ中', '楽譜あり', '練習中', '演奏できる'];
+const SG_INSTRUMENTS = ['オカリナ', '葫芦丝', '洞箫', 'ティンホイッスル', 'アルトリコーダー', '埙', 'ピアノ', 'その他'];
+const SG_README = [
+  '好きな曲・演奏したい曲のリストです。このファイルは楽譜アプリの「曲リスト」画面と共有しています。',
+  'GitHubのWeb画面で直接編集してもOKです。編集したら commit してください。',
+  'songs の各項目: id（識別子・変更しない）, title（曲名）, source（出典・アーティスト）,',
+  'status（聞きたい / 耳コピ中 / 楽譜あり / 練習中 / 演奏できる）, instruments（楽器の配列）,',
+  'key（調）, tempo（BPM・数値または null）, timeSignature（拍子）, rangeLow / rangeHigh（音域）,',
+  'difficulty（難易度1〜5 または null）, scoreFile（score_app/ 内の楽譜ファイル名 または null）,',
+  'url（参考リンク）, memo（メモ）, addedDate（追加日）, lastPracticed（最終練習日）',
+];
+let sgSongs = [];
+let sgDirty = false;       /* GitHub未保存の変更があるか */
+let sgLoaded = false;      /* 初回読み込み済みか */
+let sgFilter = 'すべて';
+let sgEditingId = null;    /* 編集中の曲id（null＝追加） */
+let sgBusy = false;
+function sgEsc(t) {
+  return String(t == null ? '' : t).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function sgToday() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function sgNewId() { return 'song-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7); }
+function sgNormalize(raw) {
+  const o = (raw && typeof raw === 'object') ? raw : {};
+  const num = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v;
+  const str = v => (v === null || v === undefined) ? '' : String(v);
+  return {
+    id: str(o.id) || sgNewId(),
+    title: str(o.title) || '無題',
+    source: str(o.source),
+    status: SG_STATUSES.includes(o.status) ? o.status : '聞きたい',
+    instruments: Array.isArray(o.instruments) ? o.instruments.map(String) : [],
+    key: str(o.key),
+    tempo: num(o.tempo),
+    timeSignature: str(o.timeSignature),
+    rangeLow: str(o.rangeLow),
+    rangeHigh: str(o.rangeHigh),
+    difficulty: num(o.difficulty),
+    scoreFile: o.scoreFile ? String(o.scoreFile) : null,
+    url: str(o.url),
+    memo: str(o.memo),
+    addedDate: str(o.addedDate) || sgToday(),
+    lastPracticed: str(o.lastPracticed),
+  };
+}
+function sgSeedSongs() {
+  const base = { source: 'ルーンファクトリー4', status: '楽譜あり', instruments: ['オカリナ'], addedDate: '2026-12-17' };
+  return [
+    Object.assign({}, base, { id: 'rf4-spring-in-selfia', title: 'RF4 Spring in Selfia', key: 'G major', scoreFile: 'RF4 Spring in Selfia.json' }),
+    Object.assign({}, base, { id: 'rf4-tears', title: 'RF4 Tears of the Elder Wind Dragon', key: 'D minor', scoreFile: 'RF4 Tears of the Elder Wind Dragon.json', memo: '中間部の音は要確認' }),
+    Object.assign({}, base, { id: 'rf4-festival', title: 'RF4 Festival', scoreFile: 'RF4 Festival.json' }),
+    Object.assign({}, base, { id: 'rf4-title', title: 'RF4 Rune Factory Title', scoreFile: 'RF4 Rune Factory Title.json' }),
+    Object.assign({}, base, { id: 'rf4-selfia-plain', title: 'RF4 Selfia Plain', key: 'C minor', scoreFile: 'RF4 Selfia Plain.json' }),
+    { id: 'ghibli', title: 'ジブリ', source: 'ジブリ', status: '楽譜あり', instruments: ['オカリナ'], key: 'F major', scoreFile: 'ジブリ.json', addedDate: '2026-12-17' },
+    { id: 'zelda-lullaby', title: 'ゼルダの子守唄', source: 'ゼルダの伝説 時のオカリナ', status: '楽譜あり', instruments: ['オカリナ'], key: 'G major', scoreFile: null, memo: 'ミ始まり', addedDate: '2026-12-17' },
+  ].map(sgNormalize);
+}
+function sgSerialize() {
+  return JSON.stringify({ _readme: SG_README, songs: sgSongs }, null, 2) + '\n';
+}
+function sgParse(text) {
+  const data = JSON.parse(text);
+  const arr = Array.isArray(data) ? data : data.songs;
+  if (!Array.isArray(arr)) throw new Error('songs 配列が見つかりません');
+  return arr.map(sgNormalize);
+}
+function sgCacheSave() {
+  try { localStorage.setItem('scoreapp.songs.v1', JSON.stringify({ songs: sgSongs, dirty: sgDirty })); } catch (e) {}
+}
+function sgCacheLoad() {
+  try {
+    const c = JSON.parse(localStorage.getItem('scoreapp.songs.v1') || 'null');
+    if (c && Array.isArray(c.songs)) return { songs: c.songs.map(sgNormalize), dirty: !!c.dirty };
+  } catch (e) {}
+  return null;
+}
+function sgHasToken() { const c = ghCfg(); return !!(c.owner && c.repo && c.token); }
+function sgMsg(t) { const el = $('sgStatus'); if (el) el.textContent = t; }
+function sgRender() {
+  /* 絞り込みチップ（件数つき） */
+  const chips = $('sgChips');
+  if (chips) {
+    chips.innerHTML = '';
+    ['すべて'].concat(SG_STATUSES).forEach(st => {
+      const n = (st === 'すべて') ? sgSongs.length : sgSongs.filter(x => x.status === st).length;
+      const b = document.createElement('button');
+      b.className = 'sg-chip' + (sgFilter === st ? ' on' : '');
+      b.textContent = st + '（' + n + '）';
+      b.dataset.sgFilter = st;
+      chips.appendChild(b);
+    });
+  }
+  const q = ($('sgSearch') ? $('sgSearch').value : '').trim().toLowerCase();
+  const list = sgSongs.filter(x =>
+    (sgFilter === 'すべて' || x.status === sgFilter) &&
+    (!q || (x.title + ' ' + x.source + ' ' + x.memo).toLowerCase().includes(q)));
+  const box = $('sgList');
+  box.innerHTML = '';
+  $('sgEmpty').style.display = list.length ? 'none' : '';
+  list.forEach(x => {
+    const row = document.createElement('div');
+    row.className = 'sg-row';
+    const meta = [x.source, x.instruments.join('・'), x.key,
+      x.tempo ? '♩=' + x.tempo : '', x.timeSignature,
+      (x.rangeLow || x.rangeHigh) ? (x.rangeLow + '〜' + x.rangeHigh) : '',
+      x.difficulty ? '難易度' + x.difficulty : '',
+      x.lastPracticed ? '最終練習 ' + x.lastPracticed : ''].filter(Boolean).join('　');
+    row.innerHTML =
+      '<div class="sg-main"><span class="sg-title">' + sgEsc(x.title) + '</span> ' +
+      '<span class="sg-badge" data-st="' + sgEsc(x.status) + '">' + sgEsc(x.status) + '</span>' +
+      (meta ? '<div class="sg-meta">' + sgEsc(meta) + '</div>' : '') +
+      (x.memo ? '<div class="sg-meta">' + sgEsc(x.memo) + '</div>' : '') + '</div>' +
+      '<div class="sg-actions">' +
+      (x.scoreFile ? '<button data-sg-act="open" data-sg-id="' + sgEsc(x.id) + '" title="score_app/' + sgEsc(x.scoreFile) + ' を新しいタブで開きます">楽譜を開く</button>' : '') +
+      (x.url ? '<a href="' + sgEsc(x.url) + '" target="_blank" rel="noopener"><button type="button">参考リンク</button></a>' : '') +
+      '<button data-sg-act="edit" data-sg-id="' + sgEsc(x.id) + '">編集</button>' +
+      '<button data-sg-act="del" data-sg-id="' + sgEsc(x.id) + '" class="danger">削除</button>' +
+      '</div>';
+    box.appendChild(row);
+  });
+  /* 保存状態（HCI: 状態の可視化） */
+  const st = $('sgSaveState'), saveBtn = $('sgSaveBtn');
+  if (!sgHasToken()) {
+    st.textContent = 'GitHub未設定（ローカル表示のみ）';
+    st.className = sgDirty ? 'dirty' : '';
+    saveBtn.disabled = true;
+    saveBtn.title = '楽譜画面のGitHubライブラリで owner / repo / token を設定すると保存できます';
+  } else if (sgDirty) {
+    st.textContent = '● 未保存の変更あり';
+    st.className = 'dirty';
+    saveBtn.disabled = sgBusy;
+    saveBtn.title = 'songs.json をGitHubに保存します';
+  } else {
+    st.textContent = '保存済み';
+    st.className = 'clean';
+    saveBtn.disabled = true;
+    saveBtn.title = '未保存の変更はありません';
+  }
+  $('sgReloadBtn').disabled = sgBusy || !sgHasToken();
+}
+function sgMarkDirty() { sgDirty = true; sgCacheSave(); sgRender(); }
+async function sgLoadFromGitHub(force) {
+  if (sgBusy) return;
+  if (!sgHasToken()) { sgMsg('GitHub設定がありません。楽譜画面のGitHubライブラリで設定するか、「読み込み」で songs.json を開いてください。'); sgRender(); return; }
+  if (sgDirty && !force && !confirm('未保存の変更があります。GitHubの内容で上書きして読み直しますか？')) return;
+  sgBusy = true; sgRender(); sgMsg('songs.json を取得中…');
+  try {
+    const r = await ghApi('songs.json');
+    if (r.status === 404) {
+      sgSongs = sgSeedSongs();
+      sgDirty = true;
+      sgMsg('GitHubに songs.json がまだ無いので、初期リストを表示しています。「GitHubに保存」で作成できます。');
+    } else {
+      const j = await r.json();
+      if (!j.content) throw new Error('ファイルが大きすぎて直接読めませんでした');
+      sgSongs = sgParse(b64dec(j.content));
+      sgDirty = false;
+      sgMsg('GitHubから ' + sgSongs.length + ' 件を読み込みました。');
+    }
+    sgLoaded = true;
+    sgCacheSave();
+  } catch (e) {
+    const cache = sgCacheLoad();
+    if (cache && !sgSongs.length) { sgSongs = cache.songs; sgDirty = cache.dirty; }
+    sgMsg('エラー： ' + e.message + (sgSongs.length ? '（ローカルキャッシュを表示しています）' : ''));
+  } finally { sgBusy = false; sgRender(); }
+}
+function sgEnsureLoaded() {
+  if (sgLoaded) { sgRender(); return; }
+  const cache = sgCacheLoad();
+  if (cache && cache.dirty) {
+    /* 未保存のローカル変更を勝手に捨てない */
+    sgSongs = cache.songs; sgDirty = true; sgLoaded = true;
+    sgMsg('未保存の変更が残っていたので、そちらを表示しています。「GitHubに保存」で確定、「↻ GitHubから再読み込み」で破棄できます。');
+    sgRender();
+    return;
+  }
+  if (sgHasToken()) { sgLoadFromGitHub(true); return; }
+  sgSongs = cache ? cache.songs : [];
+  sgDirty = false; sgLoaded = true;
+  sgMsg(sgSongs.length ? 'ローカルキャッシュを表示しています。' :
+    'まだ曲がありません。「＋ 曲を追加」から登録するか、「読み込み」で songs.json を開いてください。GitHub設定をすると自動で同期します。');
+  sgRender();
+}
+async function sgSaveToGitHub() {
+  if (sgBusy || !sgHasToken()) return;
+  sgBusy = true; sgRender(); sgMsg('songs.json を保存中…');
+  try {
+    let sha = null;
+    const r0 = await ghApi('songs.json');
+    if (r0.ok) sha = (await r0.json()).sha;
+    const body = { message: 'Update songs.json (' + sgSongs.length + ' songs)', content: b64enc(sgSerialize()) };
+    if (sha) body.sha = sha;
+    const r = await ghApi('songs.json', {
+      method: 'PUT',
+      headers: Object.assign(ghHeaders(), { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
+    });
+    if (r.status === 404) throw new Error('保存できませんでした（404）。トークンに Contents の書き込み権限（Read and write）があるか確認してください');
+    if (!r.ok) throw new Error('保存に失敗しました (' + r.status + ')');
+    sgDirty = false;
+    sgCacheSave();
+    sgMsg('保存しました： songs.json（' + sgSongs.length + ' 件' + (sha ? '・上書き' : '・新規作成') + '）');
+  } catch (e) {
+    sgMsg('エラー： ' + e.message + '　変更はこの端末に残っています。競合の場合は「↻ GitHubから再読み込み」で最新を取り直してください。');
+  } finally { sgBusy = false; sgRender(); }
+}
+function sgFormOpen() { const c = $('sgFormCard'); return !!(c && c.style.display !== 'none'); }
+function sgOpenForm(song) {
+  sgEditingId = song ? song.id : null;
+  const x = song || sgNormalize({ addedDate: sgToday() });
+  $('sgFormTitle').textContent = song ? '曲を編集： ' + x.title : '曲を追加';
+  $('sgF_title').value = x.title === '無題' && !song ? '' : x.title;
+  $('sgF_source').value = x.source;
+  $('sgF_status').value = x.status;
+  document.querySelectorAll('#sgF_instruments input[type=checkbox]').forEach(cb => {
+    cb.checked = x.instruments.includes(cb.value);
+  });
+  $('sgF_key').value = x.key;
+  $('sgF_tempo').value = x.tempo == null ? '' : x.tempo;
+  $('sgF_timeSignature').value = x.timeSignature;
+  $('sgF_difficulty').value = x.difficulty == null ? '' : x.difficulty;
+  $('sgF_rangeLow').value = x.rangeLow;
+  $('sgF_rangeHigh').value = x.rangeHigh;
+  $('sgF_scoreFile').value = x.scoreFile || '';
+  $('sgF_url').value = x.url;
+  $('sgF_addedDate').value = x.addedDate;
+  $('sgF_lastPracticed').value = x.lastPracticed;
+  $('sgF_memo').value = x.memo;
+  $('sgFormCard').style.display = '';
+  $('sgF_title').focus();
+  $('sgFormCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function sgCloseForm() { $('sgFormCard').style.display = 'none'; sgEditingId = null; }
+function sgSubmitForm() {
+  const title = $('sgF_title').value.trim();
+  if (!title) { sgMsg('曲名を入力してください。'); $('sgF_title').focus(); return; }
+  const instruments = [...document.querySelectorAll('#sgF_instruments input[type=checkbox]:checked')].map(cb => cb.value);
+  const data = sgNormalize({
+    id: sgEditingId || sgNewId(),
+    title,
+    source: $('sgF_source').value.trim(),
+    status: $('sgF_status').value,
+    instruments,
+    key: $('sgF_key').value.trim(),
+    tempo: $('sgF_tempo').value,
+    timeSignature: $('sgF_timeSignature').value.trim(),
+    difficulty: $('sgF_difficulty').value,
+    rangeLow: $('sgF_rangeLow').value.trim(),
+    rangeHigh: $('sgF_rangeHigh').value.trim(),
+    scoreFile: $('sgF_scoreFile').value.trim() || null,
+    url: $('sgF_url').value.trim(),
+    addedDate: $('sgF_addedDate').value || sgToday(),
+    lastPracticed: $('sgF_lastPracticed').value,
+    memo: $('sgF_memo').value.trim(),
+  });
+  const i = sgSongs.findIndex(x => x.id === data.id);
+  if (i >= 0) sgSongs[i] = data; else sgSongs.push(data);
+  sgCloseForm();
+  sgMarkDirty();
+  sgMsg((i >= 0 ? '更新しました： ' : '追加しました： ') + title + '（「GitHubに保存」で確定）');
+}
+function sgDeleteSong(id) {
+  const x = sgSongs.find(s2 => s2.id === id);
+  if (!x) return;
+  if (!confirm('「' + x.title + '」を曲リストから削除しますか？（楽譜ファイル自体は消えません）')) return;
+  sgSongs = sgSongs.filter(s2 => s2.id !== id);
+  if (sgEditingId === id) sgCloseForm();
+  sgMarkDirty();
+  sgMsg('削除しました： ' + x.title + '（「GitHubに保存」で確定）');
+}
+function sgOpenScore(x) {
+  if (!x.scoreFile) return;
+  setView('score');
+  ghLoad('score_app/' + x.scoreFile, x.scoreFile);
+}
+function sgPrefillFromCurrent() {
+  const instMap = { ocarina: 'オカリナ', hulusi: '葫芦丝', dongxiao: '洞箫', whistle: 'ティンホイッスル', recorder: 'アルトリコーダー' };
+  const tonicNames = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const typeNames = { major: 'major', natminor: 'natural minor', harminor: 'harmonic minor', melminor: 'melodic minor' };
+  let key = '';
+  if (S.scaleChoice && typeof S.scaleChoice.tonic === 'number') {
+    key = tonicNames[((S.scaleChoice.tonic % 12) + 12) % 12] + ' ' + (typeNames[S.scaleChoice.type] || S.scaleChoice.type || '');
+  }
+  const pitches = S.notes.filter(n => n.p !== null && n.p !== undefined).map(n => n.p);
+  const nm = p => AC_NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);
+  sgOpenForm(null);
+  $('sgF_title').value = S.title || '';
+  $('sgF_status').value = '楽譜あり';
+  document.querySelectorAll('#sgF_instruments input[type=checkbox]').forEach(cb => {
+    cb.checked = cb.value === instMap[S.instrument];
+  });
+  $('sgF_key').value = key.trim();
+  $('sgF_tempo').value = S.tempo || '';
+  $('sgF_timeSignature').value = S.timeSig || '';
+  if (pitches.length) {
+    $('sgF_rangeLow').value = nm(Math.min(...pitches));
+    $('sgF_rangeHigh').value = nm(Math.max(...pitches));
+  }
+  $('sgF_scoreFile').value = (S.title || '無題').replace(/[\/:*?"<>|\\]/g, '_') + '.json';
+  sgMsg('現在の楽譜の内容を入力しました。確認して「リストに反映」を押してください。');
+}
+function wireSongsView() {
+  $('viewSongsBtn').addEventListener('click', e => { setView('songs'); e.currentTarget.blur(); });
+  const sel = $('sgF_status');
+  SG_STATUSES.forEach(st => {
+    const o = document.createElement('option');
+    o.value = st; o.textContent = st;
+    sel.appendChild(o);
+  });
+  const instBox = $('sgF_instruments');
+  SG_INSTRUMENTS.forEach(name => {
+    const lab = document.createElement('label');
+    lab.className = 'chk';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.value = name;
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(name));
+    instBox.appendChild(lab);
+  });
+  $('sgSearch').addEventListener('input', sgRender);
+  $('sgChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-sg-filter]');
+    if (!b) return;
+    sgFilter = b.dataset.sgFilter;
+    sgRender();
+  });
+  $('sgList').addEventListener('click', e => {
+    const b = e.target.closest('[data-sg-act]');
+    if (!b) return;
+    const x = sgSongs.find(s2 => s2.id === b.dataset.sgId);
+    if (!x) return;
+    if (b.dataset.sgAct === 'open') sgOpenScore(x);
+    else if (b.dataset.sgAct === 'edit') sgOpenForm(x);
+    else if (b.dataset.sgAct === 'del') sgDeleteSong(x.id);
+  });
+  $('sgAddBtn').addEventListener('click', () => sgOpenForm(null));
+  $('sgFromScoreBtn').addEventListener('click', sgPrefillFromCurrent);
+  $('sgFormOk').addEventListener('click', sgSubmitForm);
+  $('sgFormCancel').addEventListener('click', sgCloseForm);
+  $('sgSaveBtn').addEventListener('click', sgSaveToGitHub);
+  $('sgReloadBtn').addEventListener('click', () => sgLoadFromGitHub(false));
+  $('sgExportBtn').addEventListener('click', () => {
+    download('songs.json', new Blob([sgSerialize()], { type: 'application/json' }));
+    sgMsg('songs.json を書き出しました（' + sgSongs.length + ' 件）。');
+  });
+  $('sgImportBtn').addEventListener('click', () => $('sgImportFile').click());
+  $('sgImportFile').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const songs = sgParse(await f.text());
+      if (sgSongs.length && !confirm('現在のリスト（' + sgSongs.length + ' 件）を、読み込んだ ' + songs.length + ' 件で置き換えますか？')) return;
+      sgSongs = songs;
+      sgLoaded = true;
+      sgMarkDirty();
+      sgMsg('読み込みました： ' + songs.length + ' 件（「GitHubに保存」で確定）');
+    } catch (err) {
+      sgMsg('読み込めませんでした： ' + err.message);
+    }
+  });
+}
+
 /* ================= 初期化 ================= */
 function init() {
   const is = $('instSelect');
@@ -10230,6 +10699,7 @@ function init() {
   buildKeyboard();
   wireEvents();
   wireAudioView();
+  wireSongsView();
   applyEditCollapsed(editCollapsed, false); /* 保存済みの開閉状態を復元 */
   renderTabBar();
   try { if (localStorage.getItem('scoreapp.kbLock') === '1') setKbLock(true); } catch (e) {}
