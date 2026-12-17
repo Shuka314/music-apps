@@ -1248,7 +1248,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <button id="acInsertBtn" title="検出した音を、曲の末尾に音符として追加して楽譜画面に戻ります（長さはパレットで選んでいる音価）" disabled>検出した音を楽譜に入れる</button>
       <span id="acStatus" class="small"></span>
     </div>
-    <p class="small">映像は表示されず、音だけが再生されます（フルスクリーンにならない方式）。グラフは直近8秒の音程の動き（横線1本＝半音）。スロー再生でも表示される音程は元の高さに直してあります。Space＝再生／一時停止、←→＝5秒移動。</p>
+    <p class="small">映像は表示されず、音だけが再生されます（フルスクリーンにならない方式）。グラフは直近8秒の音程の動き（横線1本＝半音）。スロー再生では音自体の音程も下がりますが、表示される音程は元の高さに直してあります。Space＝再生／一時停止、←→＝5秒移動。</p>
   </div>
 </main>
 <main id="songsScreen" style="display:none">
@@ -10420,11 +10420,12 @@ function setView(v) {
 const AC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const AC_DOREMI = ['ド', 'ド#', 'レ', 'レ#', 'ミ', 'ファ', 'ファ#', 'ソ', 'ソ#', 'ラ', 'ラ#', 'シ'];
 let acEngine = null;          /* 'buffer' | 'element' */
-let acBuffer = null, acSource = null, acElSource = null, acAnalyser = null, acGain = null;
+let acBuffer = null, acSource = null, acElSource = null, acAnalyser = null, acGain = null, acOut = null, acFadeToken = 0;
 let acPlaying = false, acRate = 1, acStartOffset = 0, acStartedAt = 0, acObjectUrl = null;
 let acHistory = [], acRecent = [], acLastValidAt = 0, acFrame = 0, acRaf = null, acScrubbing = false;
 let acMidi = null, acHistCenter = 69;
 const acBuf = new Float32Array(4096);
+const acBufHalf = new Float32Array(2048);   /* 解析用に2分の1に間引いた波形 */
 function acEnsureGraph() {
   const ctx = audio();
   if (!acAnalyser) {
@@ -10433,6 +10434,13 @@ function acEnsureGraph() {
     acGain = ctx.createGain();
     acGain.gain.value = tunerSens;
     acGain.connect(acAnalyser);   /* 解析専用。destination にはつながない */
+    /* 聞こえる音は採譜の再生と同じマスター段（ゲイン0.8＋ローパス＋
+       コンプレッサー）経由にする。生の音を直接 destination へつなぐと
+       大きい録音でクリッピングしてぶちぶち聞こえる。acOut は
+       再生/停止/シーク時の短いフェード用 */
+    acOut = ctx.createGain();
+    acOut.gain.value = 1;
+    acOut.connect(buses().master);
   }
   return ctx;
 }
@@ -10452,31 +10460,57 @@ function acPosition() {
 function acStopSource() {
   if (acSource) { acSource.onended = null; try { acSource.stop(); } catch (e) {} acSource.disconnect(); acSource = null; }
 }
+/* acOut を短くフェードする。戻り値はフェード完了時刻（AudioContext秒） */
+function acFade(to, dur) {
+  const ctx = audio();
+  const now = ctx.currentTime;
+  acOut.gain.cancelScheduledValues(now);
+  acOut.gain.setValueAtTime(Math.max(0, Math.min(1, acOut.gain.value)), now);
+  acOut.gain.linearRampToValueAtTime(to, now + dur);
+  return now + dur;
+}
 function acSetPlayingUI() { const b = $('acPlay'); if (b) b.textContent = acPlaying ? '⏸ 一時停止' : '▶ 再生'; }
 function acPlay(from) {
   if (!acEngine) return;
   const ctx = acEnsureGraph();
+  acFadeToken++;
   if (acEngine === 'buffer') {
-    acStopSource();
+    /* 再生中のシークは、旧ソースを12msフェードアウトしてから新ソースを
+       フェードインする（ぶつっとした切れ目を防ぐ） */
+    const old = acSource;
+    acSource = null;
     acStartOffset = Math.max(0, Math.min(from, acBuffer.duration - 0.01));
     acSource = ctx.createBufferSource();
     acSource.buffer = acBuffer;
     acSource.playbackRate.value = acRate;
-    acSource.connect(ctx.destination);
+    acSource.connect(acOut);
     acSource.connect(acGain);
     acSource.onended = () => {
       if (acPlaying && acPosition() >= acBuffer.duration - 0.05) {
         acPlaying = false; acStartOffset = 0; acSetPlayingUI();
       }
     };
-    acStartedAt = ctx.currentTime;
-    acSource.start(0, acStartOffset);
+    let startAt = ctx.currentTime;
+    if (old) {
+      old.onended = null;
+      startAt = acFade(0, 0.012);
+      try { old.stop(startAt + 0.005); } catch (e) {}
+      setTimeout(() => { try { old.disconnect(); } catch (e) {} }, 80);
+      acOut.gain.setValueAtTime(0, startAt);
+      acOut.gain.linearRampToValueAtTime(1, startAt + 0.02);
+    } else {
+      acOut.gain.cancelScheduledValues(startAt);
+      acOut.gain.setValueAtTime(0, startAt);
+      acOut.gain.linearRampToValueAtTime(1, startAt + 0.02);
+    }
+    acStartedAt = startAt;
+    acSource.start(startAt, acStartOffset);
     acPlaying = true;
   } else {
     const el = $('acMediaEl');
     if (!acElSource) {
       acElSource = ctx.createMediaElementSource(el);
-      acElSource.connect(ctx.destination);
+      acElSource.connect(acOut);
       acElSource.connect(acGain);
     }
     if (Math.abs(el.currentTime - from) > 0.05) el.currentTime = from;
@@ -10484,13 +10518,26 @@ function acPlay(from) {
     try { el.webkitPreservesPitch = true; } catch (e) {}
     el.playbackRate = acRate;
     el.play();
+    acFade(1, 0.02);
     acPlaying = true;
   }
   acSetPlayingUI();
 }
 function acPause() {
-  if (acEngine === 'buffer') { acStartOffset = acPosition(); acStopSource(); }
-  if (acEngine === 'element') $('acMediaEl').pause();
+  const token = ++acFadeToken;
+  if (acEngine === 'buffer' && acSource) {
+    acStartOffset = acPosition();
+    const old = acSource;
+    acSource = null;
+    old.onended = null;
+    const endAt = acFade(0, 0.015);
+    try { old.stop(endAt + 0.005); } catch (e) {}
+    setTimeout(() => { try { old.disconnect(); } catch (e) {} }, 80);
+  }
+  if (acEngine === 'element') {
+    acFade(0, 0.015);
+    setTimeout(() => { if (token === acFadeToken) $('acMediaEl').pause(); }, 20);
+  }
   acPlaying = false;
   acSetPlayingUI();
 }
@@ -10553,11 +10600,12 @@ function acSyncSensUI() {
 }
 function acSetSens(v, fromAuto) {
   tunerSens = Math.max(1, Math.min(50, v));
-  if (acGain) acGain.gain.value = tunerSens;
+  if (acGain) acGain.gain.setTargetAtTime(tunerSens, audio().currentTime, 0.05);
   if (tuner && tuner.gain) tuner.gain.gain.value = tunerSens;
   acSyncSensUI(); syncTunerSensUI();
   if (!fromAuto) saveTunerPrefs();
 }
+let acHistColors = null, acHistColorFrame = -999;
 function acDrawHistory(now) {
   const hist = $('acHist');
   if (!hist || !hist.clientWidth) return;
@@ -10572,10 +10620,18 @@ function acDrawHistory(now) {
     const ms = acHistory.map(p => p.midi).sort((x, y) => x - y);
     acHistCenter += (Math.round(ms[Math.floor(ms.length / 2)]) - acHistCenter) * 0.05;
   }
-  const cs = getComputedStyle(document.documentElement);
-  const lineCol = cs.getPropertyValue('--line').trim() || '#41556b';
-  const subCol = cs.getPropertyValue('--sub').trim() || '#c3b8a6';
-  const accentCol = cs.getPropertyValue('--salmon-d').trim() || '#bc6a45';
+  /* getComputedStyle は毎フレーム呼ぶと重いので色はキャッシュする
+     （テーマ切替に追随できるよう60フレームごとに更新） */
+  if (!acHistColors || acFrame - acHistColorFrame > 60) {
+    const cs = getComputedStyle(document.documentElement);
+    acHistColors = {
+      line: cs.getPropertyValue('--line').trim() || '#41556b',
+      sub: cs.getPropertyValue('--sub').trim() || '#c3b8a6',
+      accent: cs.getPropertyValue('--salmon-d').trim() || '#bc6a45',
+    };
+    acHistColorFrame = acFrame;
+  }
+  const lineCol = acHistColors.line, subCol = acHistColors.sub, accentCol = acHistColors.accent;
   const span = 7;
   const y = m => H / 2 - (m - acHistCenter) * (H / (2 * span));
   hctx.font = '10px sans-serif';
@@ -10594,15 +10650,24 @@ function acDrawHistory(now) {
     hctx.fillRect(x - 1.5, y(p.midi) - 1.5, 3, 3);
   }
 }
+let acLastSeekVal = -1, acLastTcur = '';
 function acLoop() {
   acRaf = requestAnimationFrame(acLoop);
   const now = performance.now();
   const seek = $('acSeek');
-  if (acEngine && !acScrubbing && acDuration() > 0)
-    seek.value = Math.round(acPosition() / acDuration() * 1000);
-  if (!acScrubbing) $('acTcur').textContent = acFmt(acPosition());
+  if (acEngine && !acScrubbing && acDuration() > 0) {
+    const v = Math.round(acPosition() / acDuration() * 1000);
+    if (v !== acLastSeekVal) { seek.value = v; acLastSeekVal = v; }
+  }
+  if (!acScrubbing) {
+    const t = acFmt(acPosition());
+    if (t !== acLastTcur) { $('acTcur').textContent = t; acLastTcur = t; }
+  }
   acFrame++;
-  if (acAnalyser && acPlaying && acFrame % 2 === 0) {
+  /* 解析は3フレームに1回（約20回/秒）。自己相関は重いので、波形を
+     2分の1に間引いてから計算する（演算量は約4分の1）。メインスレッドが
+     詰まると再生がぶちぶち途切れるため、ここを軽くするのが本命 */
+  if (acAnalyser && acPlaying && acFrame % 3 === 0) {
     acAnalyser.getFloatTimeDomainData(acBuf);
     let rms = 0, peak = 0;
     for (let i = 0; i < acBuf.length; i++) {
@@ -10617,12 +10682,13 @@ function acLoop() {
       lv.style.background = peak > 0.98 ? '#c94a3d' : rms > 0.25 ? '#d99a26' : '#4da35e';
     }
     const st = $('acState');
-    if (tunerAuto) {
+    if (tunerAuto && acFrame % 30 === 0) {
       const rawRms = rms / Math.max(1, tunerSens);
       if (rms > 0.45 && tunerSens > 1) acSetSens(Math.max(1, tunerSens * 0.7), true);
       else if (rms < 0.04 && rawRms > 0.0004 && tunerSens < 50) acSetSens(Math.min(50, tunerSens * 1.5 + 0.5), true);
     }
-    const raw = autoCorrelate(acBuf, audio().sampleRate);
+    for (let i = 0; i < 2048; i++) acBufHalf[i] = (acBuf[i * 2] + acBuf[i * 2 + 1]) * 0.5;
+    const raw = autoCorrelate(acBufHalf, audio().sampleRate / 2);
     const el = $('acMediaEl');
     const pitchKept = acEngine === 'element' && (el.preservesPitch || el.webkitPreservesPitch);
     const f = (raw > 50 && raw < 6000) ? (pitchKept ? raw : raw / acRate) : null;
@@ -10657,7 +10723,7 @@ function acLoop() {
     $('acCents').textContent = '';
     acRecent.length = 0;
   }
-  acDrawHistory(now);
+  if (acFrame % 2 === 0) acDrawHistory(now);
 }
 function acStartLoop() { if (acRaf === null) acLoop(); }
 function acStopLoop() { if (acRaf !== null) { cancelAnimationFrame(acRaf); acRaf = null; } }
@@ -10681,7 +10747,7 @@ function acPlayRef(semi, btn) {
   acStopRef();
   const f = 440 * Math.pow(2, (midi - 69) / 12);
   const gain = ctx.createGain();
-  gain.connect(ctx.destination);
+  gain.connect(buses().master);
   const t = ctx.currentTime;
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(0.22, t + 0.03);
@@ -10729,7 +10795,13 @@ function wireAudioView() {
       try { el.preservesPitch = true; } catch (e) {}
       try { el.webkitPreservesPitch = true; } catch (e) {}
       el.playbackRate = acRate;
-    } else if (acPlaying) acPlay(pos);
+    } else if (acPlaying && acSource) {
+      /* ソースを張り替えず playbackRate だけ滑らかに変える（切れ目なし）。
+         位置の帳簿は今の位置で付け替える */
+      acStartOffset = pos;
+      acStartedAt = audio().currentTime;
+      acSource.playbackRate.setTargetAtTime(acRate, acStartedAt, 0.03);
+    }
     b.blur();
   }));
   const seek = $('acSeek');
