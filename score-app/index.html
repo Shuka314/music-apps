@@ -544,6 +544,10 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   .pal-key-cur{font-size:11.5px;color:var(--sub);margin:2px 0 6px}
   #accManualBar{display:none;margin-top:8px;padding:7px 10px;border:1px solid var(--salmon-d);border-radius:9px;background:var(--salmon-t);font-size:13px;color:var(--ink);align-items:center;gap:10px;flex-wrap:wrap}
   #accManualBar.on{display:flex}
+  #accConvertBar{display:none;margin-top:8px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:13px;color:var(--ink);align-items:center;gap:8px;flex-wrap:wrap}
+  #accConvertBar.on{display:flex}
+  #accConvertBar b{font-size:13.5px}
+  #accConvertBar select{max-width:150px}
   #accManualBar b{font-size:13.5px}
   #kb .wk.acc-cur{background:var(--salmon)!important} #kb .bk.acc-cur{background:var(--salmon-d)!important}
   #accManualBtn.on{background:var(--salmon);color:#22303f;border-color:var(--salmon-d);font-weight:700}
@@ -1016,6 +1020,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <span id="tripSuggestCount" class="small"></span>
     </div>
     <div id="accManualBar"><b>伴奏入力モード</b><span id="accManualInfo">伴奏の段の場所をクリック → 鍵盤で音を足す／外す</span><button id="accClearMeasureBtn" title="選択中の場所がある小節の伴奏を消します">この小節を消す</button><button id="accManualDoneBtn">終わる（Esc）</button></div>
+    <div id="accConvertBar"><b>伴奏変換</b><span id="accConvertInfo" class="small"></span><label class="small">形 <select id="accArpPatternSel" title="アルペジオ化の形"><option value="up">上り</option><option value="updown">上り下り</option><option value="bass">ベース＋上り</option></select></label><label class="small">細かさ <select id="accArpSubSel" title="アルペジオ化の細かさ（自動は拍子に合わせます）"><option value="auto">自動</option><option value="24">8分音符</option><option value="12">16分音符</option></select></label><button id="accToArpBtn" title="選択中の伴奏コード（同時発音）を、同じ音・同じ長さのまま1音ずつのアルペジオに変えます">アルペジオ化</button><button id="accToBlockBtn" title="選択中の伴奏音（同じ小節で連続したもの）を、同時発音のブロックコードにまとめます">ブロック化</button><span class="small">Shift+クリックで範囲選択</span></div>
     <div id="staffWrap"><div id="staffMsg" class="small">読み込み中…</div></div>
   </section>
 
@@ -1253,7 +1258,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td><kbd>Insert</kbd> / <kbd>Shift</kbd>+<kbd>Insert</kbd></td><td>選択中の小節の前／後に、拍子分の休符で埋まった空の小節を挿入</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Delete</kbd></td><td>選択中の小節を丸ごと削除（後ろが繰り上がります）。通常の <kbd>Delete</kbd>（音を休符にする）とは別です</td></tr>
         <tr><td>音階ロック</td><td>鍵盤のボタンと、五線譜の上の編集バーの右端のボタンの2か所にあります（どちらを押しても連動します）。ON中は <kbd>↑</kbd><kbd>↓</kbd> キーとドラッグでの音程変更が、現在の調（スケール）の音だけをたどります。鍵盤クリックや <kbd>A</kbd>〜<kbd>G</kbd> 入力は自由です</td></tr>
-        <tr><td>自動伴奏</td><td>分析パネルの「伴奏を生成」を押すと、確定キー（未確定なら分析の最上位候補）をもとに、コード進行（V→Iの終止、ii–V、王道・カノンなどの定番進行）を考慮して全体でいちばん自然な進行を選び、五線の上と分析パネルに表示します。再生は「伴奏」トグルでオン／オフ、パターンは小節に1回（小節の頭で低音＋和音を1回だけ、既定）／ブロック（拍ごとに低音＋和音）／アルペジオ（ルート→5度→3度（上）→5度）／ハモリ（単音）（メロディと同じリズムで3度下など、音程は隣のセレクトで選択）から選べます。ハモリはコードを作らず、調の音階の度数でずらした単音ラインを生成します。「伴奏を削除」でコードを全部消せます。自分で打ちたいときは「伴奏を入力」モードで、伴奏の段の場所をクリックして鍵盤（またはA〜Gキー）で和音の音を足したり外したりできます（長さは音価パレット、Escで終了）。表示の「伴奏の段」を入れると、メロディの下に伴奏の五線が付き、伴奏音が見える形になります（コードが無ければ自動生成）。伴奏音はクリックで選択して ↑↓ で音程、音価パレットで長さ、Delete で休符化でき、ダブルクリックでその小節のコードを変えられます。再生は段の音符そのものを鳴らします。メロディを編集して小節の構成が変わったら、もう一度「伴奏を生成」を押して生成し直してください</td></tr>
+        <tr><td>自動伴奏</td><td>分析パネルの「伴奏を生成」を押すと、確定キー（未確定なら分析の最上位候補）をもとに、コード進行（V→Iの終止、ii–V、王道・カノンなどの定番進行）を考慮して全体でいちばん自然な進行を選び、五線の上と分析パネルに表示します。再生は「伴奏」トグルでオン／オフ、パターンは小節に1回（小節の頭で低音＋和音を1回だけ、既定）／ブロック（拍ごとに低音＋和音）／アルペジオ（ルート→5度→3度（上）→5度）／ハモリ（単音）（メロディと同じリズムで3度下など、音程は隣のセレクトで選択）から選べます。ハモリはコードを作らず、調の音階の度数でずらした単音ラインを生成します。「伴奏を削除」でコードを全部消せます。自分で打ちたいときは「伴奏を入力」モードで、伴奏の段の場所をクリックして鍵盤（またはA〜Gキー）で和音の音を足したり外したりできます（長さは音価パレット、Escで終了）。表示の「伴奏の段」を入れると、メロディの下に伴奏の五線が付き、伴奏音が見える形になります（コードが無ければ自動生成）。伴奏音はクリックで選択して ↑↓ で音程、音価パレットで長さ、Delete で休符化でき、ダブルクリックでその小節のコードを変えられます。伴奏音を選ぶ（Shift+クリックで範囲選択）と「伴奏変換」バーが出て、コードをアルペジオ化（上り／上り下り／ベース＋上り、細かさは自動／8分／16分）したり、連続した伴奏音をブロックコードにまとめたりできます（音と合計の長さは変わりません）。再生は段の音符そのものを鳴らします。メロディを編集して小節の構成が変わったら、もう一度「伴奏を生成」を押して生成し直してください</td></tr>
         <tr><td>鍵盤の「下に固定」</td><td>鍵盤を画面下部の中央に固定表示します（譜面をスクロールしても常に押せます）。横スクロールは選択中の音が中央に来る位置から始まります。固定中は鍵盤上端のハンドルを上下にドラッグすると、鍵盤全体が下へスライドして隠れます（一番下まで下げてもハンドルの帯だけは残るので、引き上げて戻せます）。スライド位置は保存されます</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>選択を解除する／録音を止める（録音中）／入力モードを終わる／この一覧を閉じる</td></tr>
         <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>全体を半音 移調する（調号・途中の転調・コードも一緒に移ります）</td></tr>
@@ -3015,7 +3020,7 @@ function buildAccompMeasureNotes(mi, contentTicks, key, ref) {
             accState[lk] = sp.acc;
           }
         });
-        if (accSel && accSel.idx === slot.idx) sn.setStyle({ fillStyle: SEL_COLOR, strokeStyle: SEL_COLOR });
+        if (accSel && accSel.idx !== undefined && slot.idx >= Math.min(accSel.idx, accSel.idxTo ?? accSel.idx) && slot.idx <= Math.max(accSel.idx, accSel.idxTo ?? accSel.idx)) sn.setStyle({ fillStyle: SEL_COLOR, strokeStyle: SEL_COLOR });
       }
       if (pc.dots) { try { VF.Dot.buildAndAttach([sn], { all: true }); } catch (e) {} }
       if (pc.tup) { try { sn.addModifier(new VF.Annotation('3').setVerticalJustification(1), 0); } catch (e) {} }
@@ -3416,7 +3421,7 @@ function renderStaff() {
             el.addEventListener('pointerdown', ev => {
               ev.stopPropagation();
               if (S.inputMode) return;
-              if (pr.idx !== null) selectAccomp(pr.idx);
+              if (pr.idx !== null) selectAccomp(pr.idx, true, ev.shiftKey);
               else selectAccompRest(pr.mi, pr.start, pr.t);
             });
             el.addEventListener('dblclick', ev => { ev.preventDefault(); ev.stopPropagation(); if (!accManual) editAccompChord(pr.mi); });
@@ -8371,10 +8376,11 @@ function accompSelEntry() {
   if (!accSel || accSel.idx === undefined || !S.accomp) return null;
   return S.accomp.notes[accSel.idx] || null;
 }
-function selectAccomp(idx, playIt) {
+function selectAccomp(idx, playIt, extend) {
   const n = S.accomp && S.accomp.notes[idx];
   if (!n) return;
-  accSel = { idx };
+  if (extend && accSel && accSel.idx !== undefined) accSel = { idx: accSel.idx, idxTo: idx };
+  else accSel = { idx };
   S.selTo = null; S.graceSel = null; S.tieSel = null; S.slurSel = null; S.mSel = null;
   if (playIt !== false && !rec) {
     const shift = PLAY_OCTAVE[S.instrument] || 0;
@@ -8391,9 +8397,13 @@ function selectAccompRest(mi, start, t) {
   updateAccManualUI();
 }
 function changeAccompPitch(delta) {
+  const r = accompSelRange(); if (!r) return false;
   const n = accompSelEntry(); if (!n) return false;
   pushUndo();
-  n.pitches = [...new Set(n.pitches.map(p => Math.max(24, Math.min(108, p + delta))))].sort((a, b) => a - b);
+  for (let i = r[0]; i <= r[1]; i++) {
+    const e = S.accomp.notes[i];
+    e.pitches = [...new Set(e.pitches.map(p => Math.max(24, Math.min(108, p + delta))))].sort((a, b) => a - b);
+  }
   const shift = PLAY_OCTAVE[S.instrument] || 0;
   const gAcc = 0.85 / Math.sqrt(Math.max(1, n.pitches.length));
   [...n.pitches].sort((a, b) => a - b).forEach((p, pi) => { try { playTone(p - shift, 0.35, audio().currentTime + pi * 0.012, gAcc, true); } catch (e) {} });
@@ -8431,6 +8441,7 @@ function updateAccManualUI() {
   }
   const cm = $('accClearMeasureBtn');
   if (cm) cm.disabled = !(accSel && (accompSelEntry() || accSel.rest));
+  if (typeof updateAccConvertUI === 'function') updateAccConvertUI();
 }
 /* 任意の開始位置のスロットを選ぶ：既存の伴奏音があればそれ、無ければ休符スロット */
 function selectAccompSlot(mi, start) {
@@ -8447,6 +8458,7 @@ function selectAccompSlot(mi, start) {
 }
 function toggleAccompPitch(m) {
   if (!accSel) { setStatus('先に伴奏の段の場所をクリックしてください'); playTone(m, 0.35); return; }
+  if (accSel.idxTo !== undefined && accSel.idxTo !== accSel.idx) accSel = { idx: accSel.idx };
   if (!S.accomp) S.accomp = defaultAccomp();
   pushUndo();
   let e = accompSelEntry();
@@ -8496,13 +8508,121 @@ function clearAccompMeasure() {
   setStatus('小節 ' + dispMeasureNo(mi) + ' の伴奏を消しました');
 }
 function deleteAccompSel() {
-  const n = accompSelEntry(); if (!n) return false;
+  const r = accompSelRange(); if (!r) return false;
   pushUndo();
-  S.accomp.notes.splice(accSel.idx, 1);
+  S.accomp.notes.splice(r[0], r[1] - r[0] + 1);
   accSel = null;
   renderAll();
   setStatus('伴奏の音を消しました（休符になりました）');
   return true;
+}
+/* ---- 伴奏変換：ブロックコード ⇄ アルペジオ ----
+   選択は accSel {idx, idxTo?}（Shift+クリックで範囲）。変換は選択分だけに効き、
+   音高（コード構成音）と合計の長さは変えない。undo可能。 */
+function accompSelRange() {
+  if (!accSel || accSel.idx === undefined || !S.accomp || !S.accomp.notes.length) return null;
+  const a = accSel.idx, b = (accSel.idxTo === undefined ? accSel.idx : accSel.idxTo);
+  const lo = Math.max(0, Math.min(a, b)), hi = Math.min(S.accomp.notes.length - 1, Math.max(a, b));
+  return lo <= hi ? [lo, hi] : null;
+}
+function accompBlockable(entries) {
+  if (!entries || entries.length < 2) return false;
+  for (let i = 1; i < entries.length; i++) {
+    const prev = entries[i - 1], cur = entries[i];
+    if (cur.mi !== prev.mi || cur.start !== prev.start + prev.t) return false;
+  }
+  return true;
+}
+function updateAccConvertUI() {
+  const bar = $('accConvertBar'); if (!bar) return;
+  const r = accompSelRange();
+  bar.classList.toggle('on', !!(accManual || r));
+  const entries = r ? S.accomp.notes.slice(r[0], r[1] + 1) : [];
+  const chords = entries.filter(e => e.pitches.length >= 2).length;
+  const info = $('accConvertInfo');
+  if (info) info.textContent = !r ? '伴奏音を選ぶと変換できます'
+    : (entries.length + '件選択中' + (chords ? '（コード' + chords + '件）' : ''));
+  const ab = $('accToArpBtn'); if (ab) ab.disabled = !chords;
+  const bb = $('accToBlockBtn'); if (bb) bb.disabled = !accompBlockable(entries);
+}
+function arpPitchSequence(pitches, pattern, steps) {
+  const ps = [...new Set(pitches)].sort((a, b) => a - b);
+  const n = ps.length, out = [];
+  for (let i = 0; i < steps; i++) {
+    let k;
+    if (pattern === 'updown' && n > 1) {
+      const period = 2 * n - 2, m = i % period;
+      k = m < n ? m : period - m;
+    } else if (pattern === 'bass' && n > 1) {
+      /* 最初だけベース（最低音）、あとは上の音を上りで回す（ギター風） */
+      k = i === 0 ? 0 : 1 + ((i - 1) % (n - 1));
+    } else k = i % n;
+    out.push(ps[k]);
+  }
+  return out;
+}
+function arpStepCount(entry, subSel) {
+  const need = Math.max(2, entry.pitches.length);
+  let step;
+  if (subSel === '24' || subSel === '12') step = +subSel;
+  else {
+    const den = prevailingAt(entry.mi).ts[1] || 4;
+    step = den === 8 ? TPB / 2 : (entry.t >= TPB * 2 ? TPB / 2 : TPB / 4);
+    /* コード音が全部入らない細かさなら、音を落とさず構成音の数で等分する */
+  }
+  return Math.min(32, Math.max(need, Math.round(entry.t / step)));
+}
+function convertAccompToArp() {
+  const r = accompSelRange(); if (!r) { setStatus('先に伴奏の段のコードを選んでください'); return; }
+  const pattern = ($('accArpPatternSel') || {}).value || 'up';
+  const subSel = ($('accArpSubSel') || {}).value || 'auto';
+  const selected = S.accomp.notes.slice(r[0], r[1] + 1);
+  if (!selected.some(e => e.pitches.length >= 2)) { setStatus('選択中にコード（2音以上）がありません'); return; }
+  pushUndo();
+  const expanded = [];
+  let converted = 0;
+  selected.forEach(e => {
+    if (e.pitches.length < 2) { expanded.push(e); return; }
+    converted++;
+    const steps = arpStepCount(e, subSel);
+    const seq = arpPitchSequence(e.pitches, pattern, steps);
+    const base = Math.floor(e.t / steps), rem = e.t - base * steps;
+    let start = e.start;
+    seq.forEach((p, i) => {
+      const t = base + (i < rem ? 1 : 0);
+      expanded.push({ mi: e.mi, start, t, pitches: [p] });
+      start += t;
+    });
+  });
+  S.accomp.notes.splice(r[0], r[1] - r[0] + 1, ...expanded);
+  accSel = { idx: r[0], idxTo: r[0] + expanded.length - 1 };
+  accOn = true; saveAccPrefs();
+  renderAll();
+  const patName = { up: '上り', updown: '上り下り', bass: 'ベース＋上り' }[pattern] || pattern;
+  setStatus('伴奏コード' + converted + '件をアルペジオ化しました（' + patName + '）。Ctrl+Zで戻せます');
+  /* 即時フィードバック：変換後の頭を順に鳴らす */
+  try {
+    const shift = PLAY_OCTAVE[S.instrument] || 0, t0 = audio().currentTime;
+    expanded.slice(0, 12).forEach((e, i) => e.pitches.forEach(p => playTone(p - shift, 0.3, t0 + i * 0.11, 0.7, true)));
+  } catch (err) {}
+}
+function convertAccompToBlock() {
+  const r = accompSelRange(); if (!r) { setStatus('先に伴奏の段の音を選んでください'); return; }
+  const selected = S.accomp.notes.slice(r[0], r[1] + 1);
+  if (!accompBlockable(selected)) { setStatus('ブロック化できるのは、同じ小節で連続した伴奏音だけです（Shift+クリックで範囲選択）'); return; }
+  pushUndo();
+  const pitches = [...new Set(selected.flatMap(e => e.pitches))].sort((a, b) => a - b);
+  const merged = { mi: selected[0].mi, start: selected[0].start,
+    t: selected.reduce((a, e) => a + e.t, 0), pitches };
+  S.accomp.notes.splice(r[0], r[1] - r[0] + 1, merged);
+  accSel = { idx: r[0] };
+  accOn = true; saveAccPrefs();
+  renderAll();
+  setStatus('伴奏' + selected.length + '件をブロックコードにまとめました（' + pitches.map(p => nameOf(p)).join(' ') + '）。Ctrl+Zで戻せます');
+  try {
+    const shift = PLAY_OCTAVE[S.instrument] || 0, t0 = audio().currentTime;
+    pitches.forEach((p, i) => playTone(p - shift, 0.45, t0 + i * 0.012, 0.85 / Math.sqrt(pitches.length), true));
+  } catch (err) {}
 }
 /* 伴奏音の長さ変更：同じ小節の次の伴奏音・小節末を越えない範囲で伸縮する。
    休符スロット選択中は、その場所に新しい伴奏音を作る */
@@ -8539,6 +8659,8 @@ function setAccompDur(ticks) {
     setStatus('伴奏の音を入れました');
     return true;
   }
+  const rr = accompSelRange();
+  if (rr && rr[1] > rr[0]) { setStatus('伴奏を範囲選択中は長さを変えられません（1つだけ選んでください）'); return true; }
   const n = accompSelEntry(); if (!n) return false;
   const content = accompContentTicks(n.mi) || measureTicksAt(n.mi);
   const next = S.accomp.notes.filter(x => x.mi === n.mi && x.start > n.start)
@@ -10439,6 +10561,8 @@ function wireEvents() {
   { const mb = $('accManualBtn'); if (mb) mb.addEventListener('click', e => { setAccManual(!accManual); e.currentTarget.blur(); }); }
   { const db = $('accManualDoneBtn'); if (db) db.addEventListener('click', () => setAccManual(false)); }
   { const cm = $('accClearMeasureBtn'); if (cm) cm.addEventListener('click', clearAccompMeasure); }
+  { const ab = $('accToArpBtn'); if (ab) ab.addEventListener('click', e => { convertAccompToArp(); e.currentTarget.blur(); }); }
+  { const bb = $('accToBlockBtn'); if (bb) bb.addEventListener('click', e => { convertAccompToBlock(); e.currentTarget.blur(); }); }
   { const at = $('accToggleBtn'); if (at) at.addEventListener('click', () => {
       if ((!S.chords || !Object.keys(S.chords).length) && !(S.accomp && S.accomp.notes.length)) return;
       accOn = !accOn; saveAccPrefs(); updateAccUI();
