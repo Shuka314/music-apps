@@ -368,38 +368,63 @@ function setSoundUI(state,msg){
   pill.className='soundpill'+(state==='ok'?' ok':state==='ng'?' ng':'');
   txt.textContent=msg;
 }
+function createAudioContext(){
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  const gain=ac.createGain();
+  gain.gain.value=(typeof store!=='undefined'&&store.settings.volume!=null)?store.settings.volume:1.0;
+  const comp=ac.createDynamicsCompressor();
+  comp.threshold.value=-18; comp.ratio.value=6;
+  gain.connect(comp); comp.connect(ac.destination);
+  ac._master=gain;
+  if(ac.addEventListener) ac.addEventListener('statechange',()=>{
+    if(AC!==ac) return; /* 作り直し前の古いctxのイベントは無視 */
+    setSoundUI(ac.state==='running'?'ok':'ng',ac.state==='running'?'音 ON':'音 OFF');
+  });
+  AC=ac; master=gain; audioUnlocked=false;
+  return ac;
+}
+function resumeWithTimeout(ac,ms){
+  /* iOSの interrupted 状態では resume() が解決しないまま残ることがある。
+     待ち続けると再生予約自体が止まるので、短く待って見切る */
+  return Promise.race([
+    Promise.resolve().then(()=>ac.resume()).catch(()=>{}),
+    new Promise(r=>setTimeout(r,ms))
+  ]);
+}
 function ensureAudio(){
-  /* ジェスチャ外で作られて resume が保留中の場合でも、後のタップで再開を試みる */
-  if(AC&&AC.state!=='running'){try{const p=AC.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
   if(audioReady) return audioReady;
   audioReady=(async()=>{
-    if(!audioUnlocked) try{
-      /* iPhoneのサイレントスイッチでWebAudioが消える問題への対策（iOS 17+）。初回だけ設定する（毎回触るとiOSで再生セッションが中断され、予約済みの音が落ちる） */
-      if(navigator.audioSession) navigator.audioSession.type='playback';
-    }catch(e){}
+    /* 画面を離れている間に閉じられたctxは作り直す */
+    if(AC&&AC.state==='closed'){AC=null;master=null;audioUnlocked=false;}
     if(!AC){
-      AC=new (window.AudioContext||window.webkitAudioContext)();
-      master=AC.createGain(); master.gain.value=(typeof store!=='undefined'&&store.settings.volume!=null)?store.settings.volume:1.0;
-      const comp=AC.createDynamicsCompressor();
-      comp.threshold.value=-18; comp.ratio.value=6;
-      master.connect(comp); comp.connect(AC.destination);
-      AC.addEventListener&&AC.addEventListener('statechange',()=>{
-        if(AC.state==='running') setSoundUI('ok','音 ON');
-        else setSoundUI('ng','音 OFF');
-      });
+      try{
+        /* iPhoneのサイレントスイッチ対策（iOS 17+）。ctx生成時にだけ設定する
+           （毎回触るとiOSで再生セッションが中断され、予約済みの音が落ちる） */
+        if(navigator.audioSession) navigator.audioSession.type='playback';
+      }catch(e){}
+      createAudioContext();
     }
     if(AC.state!=='running'){
-      try{ await AC.resume(); }catch(e){}
+      await resumeWithTimeout(AC,350);
     }
-    /* iOSアンロック：無音バッファをユーザー操作の中で鳴らす（初回だけ） */
+    if(AC.state!=='running'&&AC.state!=='suspended'){
+      /* interrupted 等で resume が効かないctxは捨てて作り直す。
+         suspended はジェスチャ待ちの正常状態なので作り直さない
+         （自動再生で無駄に作り直すと、かえって鳴らなくなる） */
+      const old=AC; AC=null; master=null;
+      try{await Promise.race([old.close(),new Promise(r=>setTimeout(r,200))]);}catch(e){}
+      try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+      createAudioContext();
+      await resumeWithTimeout(AC,350);
+    }
+    /* iOSアンロック：無音バッファをユーザー操作の中で鳴らす（ctxごとに初回だけ） */
     if(!audioUnlocked) try{
       const buf=AC.createBuffer(1,1,AC.sampleRate);
       const src=AC.createBufferSource(); src.buffer=buf;
       src.connect(AC.destination); src.start(0);
       audioUnlocked=true;
     }catch(e){}
-    if(AC.state==='running') setSoundUI('ok','音 ON');
-    else setSoundUI('ng','音 OFF');
+    setSoundUI(AC.state==='running'?'ok':'ng',AC.state==='running'?'音 ON':'音 OFF');
     return AC;
   })();
   /* 次回も resume を試せるよう、完了後はキャッシュを外す（AC自体は保持） */
@@ -410,6 +435,15 @@ function audio(){ ensureAudio(); return AC; }
 /* 最初のタップ／クリックで必ずアンロック */
 ['pointerdown','touchend','keydown'].forEach(ev=>
   document.addEventListener(ev,()=>ensureAudio(),{passive:true}));
+/* 画面から離れて戻った時（アプリ切替・タブ切替・画面ロック解除・bfcache復帰）に
+   iOSがctxを interrupted/suspended にしていることがあるので、復帰のたびに再開を試みる。
+   鳴らす操作（再生タップ・自動再生）でも毎回 ensureAudio を通る */
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible') ensureAudio();
+  else if(AC&&AC.state!=='running') setSoundUI('ng','音 OFF');
+});
+window.addEventListener('pageshow',()=>ensureAudio());
+window.addEventListener('focus',()=>ensureAudio());
 const freq=m=>440*Math.pow(2,(m-69)/12);
 /* ピアノ風：倍音＋減衰エンベロープ。
    重要：音ごとに async/await しない。ensureAudio はシーケンスにつき1回だけ待ち、
@@ -421,7 +455,7 @@ function scheduleTone(ac,midi,t,dur=1.1,vel=0.5){
   (window.__toneLog=window.__toneLog||[]).push({midi,t});
   vel=Math.min(0.9,vel*1.5);
   const timbre=(typeof store!=='undefined'&&store.settings.timbre)||'piano';
-  const g=ac.createGain(); g.connect(master);
+  const g=ac.createGain(); g.connect(ac._master||master);
   const lp=ac.createBiquadFilter(); lp.type='lowpass';
   lp.frequency.value=timbre==='piano'?Math.min(6500,f*7):Math.min(9000,f*5); lp.connect(g);
   const partials=timbre==='piano'?[[1,1],[2,0.5],[3,0.22],[4,0.09]]
@@ -455,7 +489,7 @@ function scheduleClick(ac,t,accent=false){
   const g=ac.createGain();
   g.gain.setValueAtTime(accent?0.5:0.35,t);
   g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t+0.12);
+  o.connect(g); g.connect(ac._master||master); o.start(t); o.stop(t+0.12);
   (window.__toneLog=window.__toneLog||[]).push({click:true,accent,t});
 }
 async function playTone(midi,when=0,dur=1.1,vel=0.5){
@@ -779,7 +813,8 @@ function genQuestion(exId,step){
 }
 async function playQuestion(q){
   const ac=await ensureAudio(), base=ac.currentTime+0.06;
-  if(store.settings.ref){
+  /* 音程当ては1音目自体が基準になるので、基準音は鳴らさない（手動ボタンは有効） */
+  if(store.settings.ref&&q.exId!=='interval'){
     scheduleTone(ac,q.refMidi!=null?q.refMidi:60,base,0.8,0.4);
     playBody(ac,q,base+0.85);
   }else playBody(ac,q,base);
@@ -902,6 +937,7 @@ function newQuestion(){
   let q=genQuestion(curEx().id,state.step);
   for(let i=0;i<16&&questionKey(q)===state.lastKey;i++)
     q=genQuestion(curEx().id,state.step);
+  q.exId=curEx().id;
   state.q=q; state.lastKey=questionKey(q);
   state.answered=false; state.input=[];
   $('prompt').textContent=state.q.prompt;
