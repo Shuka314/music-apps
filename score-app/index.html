@@ -267,6 +267,20 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   .sg-field textarea{min-height:56px;resize:vertical}
   .sg-wide{grid-column:1/-1}
   .sg-inst{display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:4px}
+  /* 探してほしい作品（掲示板） */
+  .rq-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .rq-toolbar input[type=text]{padding:7px 9px;font-size:14px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--ink)}
+  #rqTitle{flex:2;min-width:180px}
+  #rqMemo{flex:3;min-width:200px}
+  #rqSaveState{font-size:12px;font-weight:700}
+  #rqSaveState.dirty{color:var(--warn)}
+  #rqSaveState.clean{color:var(--ok)}
+  .sg-badge[data-rq="未対応"]{background:#fdf0d8;color:#7a5410}
+  .sg-badge[data-rq="調査中"]{background:#e8eef7;color:#2f4a73}
+  .sg-badge[data-rq="完了"]{background:#e3f2e4;color:#27632f}
+  html[data-theme="dark"] .sg-badge[data-rq="未対応"]{background:#57431a;color:#f5dfae}
+  html[data-theme="dark"] .sg-badge[data-rq="調査中"]{background:#2b3c5c;color:#c9d9f2}
+  html[data-theme="dark"] .sg-badge[data-rq="完了"]{background:#23452a;color:#bfe6c6}
   /* 音高チェック画面 */
   #audioScreen{max-width:760px}
   #acDrop{border:2px dashed var(--btnline);border-radius:12px;padding:26px 12px;text-align:center;color:var(--sub);cursor:pointer;background:var(--panel)}
@@ -1199,7 +1213,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>スラー</td><td>音を範囲選択して範囲バーの「スラー」を押すと、その範囲にスラーが付きます（同じ範囲でもう一度押すと外れます）。譜面上のスラーはクリックで選択でき、<kbd>Delete</kbd> で外せます。再生には影響しません</td></tr>
         <tr><td>繰り返し記号</td><td>小節を選んで（または音を選んで）「|: 反復」「反復 :|」を押すと、その小節に反復記号が付きます。再生では、反復終了までの区間を2回通ります（開始記号が無ければ曲頭、または直前の反復終了の次の小節から）。反復区間が複数あっても、入れ子になっていても、それぞれ繰り返します。1番括弧／2番括弧／3番括弧の組も区間ごとに付けられます<br>1番括弧／2番括弧／3番括弧：終わりの小節を選んで反復グループの「1番」、続く小節を選んで「2番」を押すと、五線の上に括弧が付きます。1番括弧の最後の小節に「反復 :|」を付けるのが通常の書き方です。再生では1回目に1番括弧を通って反復開始へ戻り、2回目は1番括弧を飛ばして2番括弧へ進みます。3つ目のフレーズも書きたいときは、2番括弧の最後の小節にも「反復 :|」を付けて、続く小節を「3番」にすると、同じ反復開始へ2回戻って3回通ります（1回目＝1番括弧、2回目＝2番括弧、3回目＝3番括弧）。もう一度押すと外れます</td></tr>
         <tr><td>小節の区切り</td><td>音を選んで小節グループの「小節を短く」を押すと、その音の位置で小節が区切られ、前の小節が短い小節になります（休符では埋めません）。16分音符だけの小節や、曲頭の短い導入などに使えます。先頭の小節で使うと弱起小節になります。消すときは、小節線の直後の小節の先頭の音を選んで「短縮を解除」を押します</td></tr>
-        <tr><td>曲リスト（好きな曲DB）</td><td>上部の「曲リスト」タブ。好きな曲・演奏したい曲をステータス（聞きたい／耳コピ中／楽譜あり／練習中／演奏できる）つきで管理できます。データはGitHubライブラリと同じ設定で app-data の songs.json に保存され、「楽譜を開く」で紐づいた楽譜を新しいタブで開けます。songs.json は読みやすいJSONなので、GitHubのWeb画面で直接編集してもOKです。「書き出し／読み込み」でファイルとしても持ち運べます</td></tr>
+        <tr><td>曲リスト（好きな曲DB）</td><td>上部の「曲リスト」タブ。好きな曲・演奏したい曲をステータス（聞きたい／耳コピ中／楽譜あり／練習中／演奏できる）つきで管理できます。データはGitHubライブラリと同じ設定で app-data の songs.json に保存され、「楽譜を開く」で紐づいた楽譜を新しいタブで開けます。songs.json は読みやすいJSONなので、GitHubのWeb画面で直接編集してもOKです。「書き出し／読み込み」でファイルとしても持ち運べます。下の「探してほしい作品（掲示板）」にゲーム・アニメの作品名を書いて保存すると、きなこが曲と楽譜リンク（ピアノ譜・フルート譜優先）を探して曲リストに追加します</td></tr>
         <tr><td>音高チェック画面</td><td>上部の「楽譜／音高チェック」タブで画面を切り替えます。音声チェックでは、録音・動画ファイル（端末内だけで処理）を再生しながら音程（音名・ドレミ・Hz・セント）と直近8秒の動きを確認でき、0.5×／0.75×のスロー再生、±5秒移動、基準音（C〜B、オクターブ切替・持続）も使えます。感度スライダー（自動調整つき）は解析だけに効き、再生音量は変わりません。「選択中の音符に入れる」で、選択中の音符（休符含む）の音程を検出音に置き換えて楽譜画面に戻れます（未選択のときは曲の末尾に追加）。Space＝再生／一時停止、←→＝5秒移動（この画面では楽譜のショートカットは効きません）</td></tr>
         <tr><td>鍵盤クリック</td><td>音を1つ選んでいるときだけ、その音の音程が変わります（休符なら音符になります）。未選択時と範囲選択中は、音が鳴るだけで楽譜は変わりません。入力モード中は、押した音が次の音として入力されます</td></tr>
         <tr><td>チューナー</td><td>右レールの「鍵盤」パネル内の「チューナー（口笛）」で「聞き取り開始」を押すと、マイクで単音を聞き取り、音名・周波数・セントのずれと、五線上の位置を表示します。口笛や楽器の単音向けです（和音や歌声の混ざった音では推定がぶれることがあります）。音が小さいときは感度スライダー（自動調整つき）で増幅できます。「この音を楽譜に入れる」で、その音を曲の末尾に追加できます</td></tr>
@@ -1334,6 +1348,26 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <input type="file" id="sgImportFile" accept=".json,application/json" hidden>
     </div>
     <p id="sgStatus" class="small" style="margin:4px 0 0;min-height:16px"></p>
+  </div>
+  <div class="card" id="rqCard">
+    <h2>探してほしい作品（掲示板）</h2>
+    <p class="small" style="margin:0">好きなゲーム・アニメの作品名を書いて「GitHubに保存」すると、きなこがその作品の曲を探して、
+    上の曲リストに楽譜リンク（メロディ演奏向けにピアノ譜・フルート譜を優先）つきで追加します。
+    保存したら、チャットで「掲示板見て」と伝えてください。ステータスはきなこが更新します。</p>
+    <div class="rq-toolbar">
+      <input type="text" id="rqTitle" placeholder="作品名（例：ルーンファクトリー4）" aria-label="探してほしい作品名">
+      <input type="text" id="rqMemo" placeholder="メモ（任意。例：春のテーマが好き）" aria-label="メモ（任意）">
+      <button id="rqAddBtn" class="primary">＋ 追加</button>
+    </div>
+    <div id="rqList"></div>
+    <p id="rqEmpty" class="small" style="display:none">まだ依頼がありません。作品名を書いて追加してください。</p>
+    <div class="rq-toolbar" style="border-top:1px solid var(--line);padding-top:10px">
+      <button id="rqSaveBtn" class="primary" title="song_requests.json をGitHubに保存します">GitHubに保存</button>
+      <span id="rqSaveState"></span>
+      <span style="flex:1"></span>
+      <button id="rqReloadBtn" title="GitHubの song_requests.json を読み直します">↻ GitHubから再読み込み</button>
+    </div>
+    <p id="rqStatus" class="small" style="margin:4px 0 0;min-height:16px"></p>
   </div>
   <div class="card" id="sgFormCard" style="display:none">
     <h2 id="sgFormTitle">曲を追加</h2>
@@ -10654,7 +10688,7 @@ function setView(v) {
     if (b) { b.classList.toggle('on', v === name); b.setAttribute('aria-selected', v === name ? 'true' : 'false'); }
   });
   if (v === 'audio') { acSyncSensUI(); acUpdateInsertBtn(); acStartLoop(); }
-  else if (v === 'songs') { sgEnsureLoaded(); }
+  else if (v === 'songs') { sgEnsureLoaded(); if (typeof rqEnsureLoaded === 'function') rqEnsureLoaded(); }
   else { renderStaff(); }
 }
 const AC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -11249,7 +11283,7 @@ function sgRender() {
       (x.memo ? '<div class="sg-meta">' + sgEsc(x.memo) + '</div>' : '') + '</div>' +
       '<div class="sg-actions">' +
       (x.scoreFile ? '<button data-sg-act="open" data-sg-id="' + sgEsc(x.id) + '" title="score_app/' + sgEsc(x.scoreFile) + ' を新しいタブで開きます">楽譜を開く</button>' : '') +
-      (x.url ? '<a href="' + sgEsc(x.url) + '" target="_blank" rel="noopener"><button type="button">参考リンク</button></a>' : '') +
+      (x.url ? '<a href="' + sgEsc(x.url) + '" target="_blank" rel="noopener"><button type="button" class="primary" title="楽譜・参考リンクを新しいタブで開きます">楽譜・参考リンク ↗</button></a>' : '') +
       '<button data-sg-act="edit" data-sg-id="' + sgEsc(x.id) + '">編集</button>' +
       '<button data-sg-act="del" data-sg-id="' + sgEsc(x.id) + '" class="danger">削除</button>' +
       '</div>';
@@ -11473,8 +11507,193 @@ function sgPrefillFromCurrent() {
   $('sgF_scoreFile').value = (S.title || '無題').replace(/[\/:*?"<>|\\]/g, '_') + '.json';
   sgMsg('現在の楽譜の内容を入力しました（音域も自動取得済み）。確認して「リストに反映」を押してください。');
 }
+
+/* ================= 探してほしい作品（掲示板） =================
+   データは app-data 直下の song_requests.json（曲リストと同じ設定・トークン）。
+   涼馬くんが作品名を書いて保存 → きなこが読んで曲を探し、songs.json に
+   url（楽譜リンク）つきで追加して、こちらの status を更新する。 */
+const RQ_STATUSES = ['未対応', '調査中', '完了'];
+const RQ_README = [
+  '探してほしい作品の掲示板です。このファイルは楽譜アプリの「曲リスト」画面の下部と共有しています。',
+  '涼馬くんが好きなゲーム・アニメの作品名を requests に追加します（status は未対応で入ります）。',
+  'きなこ（Muse）への依頼: status が「未対応」の作品について、その作品の代表曲・人気曲を探し、',
+  'メロディ演奏に向く楽譜リンク（ピアノ譜・フルート譜を優先。PDFがあればPDF）を集めてください。',
+  '見つけた曲は同じリポジトリの songs.json に追加し、url に楽譜リンク、source に作品名、',
+  'memo に楽譜の種類（例: ピアノ譜PDF / フルート譜）を書いてください。status は聞きたい、が基本です。',
+  '作業を始めたらこのファイルの status を「調査中」に、終わったら「完了」に更新してください。',
+  'requests の各項目: id（識別子・変更しない）, title（作品名）, memo（メモ）,',
+  'status（未対応 / 調査中 / 完了）, date（依頼日 YYYY-MM-DD）。',
+];
+let rqRequests = [];
+let rqDirty = false;
+let rqLoaded = false;
+let rqBusy = false;
+function rqNormalize(raw) {
+  const o = (raw && typeof raw === 'object') ? raw : {};
+  const str = v => (v === null || v === undefined) ? '' : String(v);
+  return {
+    id: str(o.id) || ('req-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7)),
+    title: str(o.title) || '無題',
+    memo: str(o.memo),
+    status: RQ_STATUSES.includes(o.status) ? o.status : '未対応',
+    date: str(o.date) || sgToday(),
+  };
+}
+function rqSerialize() {
+  return JSON.stringify({ _readme: RQ_README, requests: rqRequests }, null, 2) + '\n';
+}
+function rqParse(text) {
+  const data = JSON.parse(text);
+  const arr = Array.isArray(data) ? data : data.requests;
+  if (!Array.isArray(arr)) throw new Error('requests 配列が見つかりません');
+  return arr.map(rqNormalize);
+}
+function rqCacheSave() {
+  try { localStorage.setItem('scoreapp.requests.v1', JSON.stringify({ requests: rqRequests, dirty: rqDirty })); } catch (e) {}
+}
+function rqCacheLoad() {
+  try {
+    const c = JSON.parse(localStorage.getItem('scoreapp.requests.v1') || 'null');
+    if (c && Array.isArray(c.requests)) return { requests: c.requests.map(rqNormalize), dirty: !!c.dirty };
+  } catch (e) {}
+  return null;
+}
+function rqMsg(t) { const el = $('rqStatus'); if (el) el.textContent = t; }
+function rqRender() {
+  const box = $('rqList');
+  if (!box) return;
+  box.innerHTML = '';
+  $('rqEmpty').style.display = rqRequests.length ? 'none' : '';
+  rqRequests.forEach(x => {
+    const row = document.createElement('div');
+    row.className = 'sg-row';
+    row.innerHTML =
+      '<div class="sg-main"><span class="sg-title">' + sgEsc(x.title) + '</span> ' +
+      '<span class="sg-badge" data-rq="' + sgEsc(x.status) + '">' + sgEsc(x.status) + '</span>' +
+      '<div class="sg-meta">' + sgEsc(x.date) + (x.memo ? '　' + sgEsc(x.memo) : '') + '</div></div>' +
+      '<div class="sg-actions"><button data-rq-act="del" data-rq-id="' + sgEsc(x.id) + '" class="danger">削除</button></div>';
+    box.appendChild(row);
+  });
+  const st = $('rqSaveState'), saveBtn = $('rqSaveBtn');
+  if (!sgHasToken()) {
+    st.textContent = 'GitHub未設定（ローカル表示のみ）';
+    st.className = rqDirty ? 'dirty' : '';
+    saveBtn.disabled = true;
+    saveBtn.title = '楽譜画面のGitHubライブラリで owner / repo / token を設定すると保存できます';
+  } else if (rqDirty) {
+    st.textContent = '● 未保存の変更あり';
+    st.className = 'dirty';
+    saveBtn.disabled = rqBusy;
+    saveBtn.title = 'song_requests.json をGitHubに保存します';
+  } else {
+    st.textContent = '保存済み';
+    st.className = 'clean';
+    saveBtn.disabled = true;
+    saveBtn.title = '未保存の変更はありません';
+  }
+  $('rqReloadBtn').disabled = rqBusy || !sgHasToken();
+}
+function rqMarkDirty() { rqDirty = true; rqCacheSave(); rqRender(); }
+async function rqLoadFromGitHub(force) {
+  if (rqBusy) return;
+  if (!sgHasToken()) { rqMsg('GitHub設定がありません。楽譜画面のGitHubライブラリで設定してください。'); rqRender(); return; }
+  if (rqDirty && !force && !confirm('未保存の変更があります。GitHubの内容で上書きして読み直しますか？')) return;
+  rqBusy = true; rqRender(); rqMsg('song_requests.json を取得中…');
+  try {
+    const r = await ghApi('song_requests.json');
+    if (r.status === 404) {
+      rqRequests = [];
+      rqDirty = true;
+      rqMsg('GitHubに song_requests.json がまだありません。作品名を追加して「GitHubに保存」で作成できます。');
+    } else {
+      const j = await r.json();
+      if (!j.content) throw new Error('ファイルが大きすぎて直接読めませんでした');
+      rqRequests = rqParse(b64dec(j.content));
+      rqDirty = false;
+      rqMsg('GitHubから ' + rqRequests.length + ' 件を読み込みました。');
+    }
+    rqLoaded = true;
+    rqCacheSave();
+  } catch (e) {
+    const cache = rqCacheLoad();
+    if (cache && !rqRequests.length) { rqRequests = cache.requests; rqDirty = cache.dirty; }
+    rqMsg('エラー： ' + e.message + (rqRequests.length ? '（ローカルキャッシュを表示しています）' : ''));
+  } finally { rqBusy = false; rqRender(); }
+}
+function rqEnsureLoaded() {
+  if (rqLoaded) { rqRender(); return; }
+  const cache = rqCacheLoad();
+  if (cache && cache.dirty) {
+    rqRequests = cache.requests; rqDirty = true; rqLoaded = true;
+    rqMsg('未保存の変更が残っていたので、そちらを表示しています。「GitHubに保存」で確定できます。');
+    rqRender();
+    return;
+  }
+  if (sgHasToken()) { rqLoadFromGitHub(true); return; }
+  rqRequests = cache ? cache.requests : [];
+  rqDirty = false; rqLoaded = true;
+  rqMsg(rqRequests.length ? 'ローカルキャッシュを表示しています。' :
+    '作品名を書いて追加してください。GitHub設定をすると保存・同期できます。');
+  rqRender();
+}
+async function rqSaveToGitHub() {
+  if (rqBusy || !sgHasToken()) return;
+  rqBusy = true; rqRender(); rqMsg('song_requests.json を保存中…');
+  try {
+    let sha = null;
+    const r0 = await ghApi('song_requests.json');
+    if (r0.ok) sha = (await r0.json()).sha;
+    const body = { message: 'Update song_requests.json (' + rqRequests.length + ' requests)', content: b64enc(rqSerialize()) };
+    if (sha) body.sha = sha;
+    const r = await ghApi('song_requests.json', {
+      method: 'PUT',
+      headers: Object.assign(ghHeaders(), { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
+    });
+    if (r.status === 404) throw new Error('保存できませんでした（404）。トークンに Contents の書き込み権限（Read and write）があるか確認してください');
+    if (!r.ok) throw new Error('保存に失敗しました (' + r.status + ')');
+    rqDirty = false;
+    rqCacheSave();
+    rqMsg('保存しました： song_requests.json（' + rqRequests.length + ' 件' + (sha ? '・上書き' : '・新規作成')
+      + '）。チャットで「掲示板見て」と伝えてください。');
+  } catch (e) {
+    rqMsg('エラー： ' + e.message + '　変更はこの端末に残っています。競合の場合は「↻ GitHubから再読み込み」で最新を取り直してください。');
+  } finally { rqBusy = false; rqRender(); }
+}
+function rqAdd() {
+  const title = $('rqTitle').value.trim();
+  if (!title) { rqMsg('作品名を入力してください。'); $('rqTitle').focus(); return; }
+  rqRequests.push(rqNormalize({ title, memo: $('rqMemo').value.trim(), status: '未対応', date: sgToday() }));
+  $('rqTitle').value = '';
+  $('rqMemo').value = '';
+  $('rqTitle').focus();
+  rqMarkDirty();
+  rqMsg('追加しました： ' + title + '（「GitHubに保存」で確定）');
+}
+function rqDelete(id) {
+  const x = rqRequests.find(r2 => r2.id === id);
+  if (!x) return;
+  if (!confirm('「' + x.title + '」の依頼を削除しますか？')) return;
+  rqRequests = rqRequests.filter(r2 => r2.id !== id);
+  rqMarkDirty();
+  rqMsg('削除しました： ' + x.title + '（「GitHubに保存」で確定）');
+}
+function wireRequestsView() {
+  $('rqAddBtn').addEventListener('click', rqAdd);
+  [$('rqTitle'), $('rqMemo')].forEach(el => el.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); rqAdd(); }
+  }));
+  $('rqList').addEventListener('click', e => {
+    const b = e.target.closest('[data-rq-act="del"]');
+    if (b) rqDelete(b.dataset.rqId);
+  });
+  $('rqSaveBtn').addEventListener('click', rqSaveToGitHub);
+  $('rqReloadBtn').addEventListener('click', () => rqLoadFromGitHub(false));
+}
+
 function wireSongsView() {
   $('viewSongsBtn').addEventListener('click', e => { setView('songs'); e.currentTarget.blur(); });
+  wireRequestsView();
   const sel = $('sgF_status');
   SG_STATUSES.forEach(st => {
     const o = document.createElement('option');
