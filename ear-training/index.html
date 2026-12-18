@@ -266,6 +266,17 @@
   .summary button{min-height:56px;font-size:17px;font-weight:800;border-width:2px;padding:10px 24px}
   .settings input[type=range]{width:110px}
   @media(max-width:560px){.statgrid b{font-size:24px}}
+  /* ===== 音程の名前：五線譜・やり方 ===== */
+  .staffbox{margin:6px 0 2px;color:var(--ink)}
+  .staffbox svg{display:block;max-width:100%;height:auto}
+  #methodBtn{min-height:44px;font-weight:800;border-width:2px;margin-right:auto}
+  .methodbox{background:var(--panel2);border:2px solid var(--line);border-radius:16px;
+    padding:16px 20px;margin:14px 0;font-size:16px;line-height:1.7}
+  .methodbox .mstep{margin:2px 0}
+  .methodbox .mstep b{color:var(--salmon)}
+  .methodbox .mgen{margin-top:12px;padding-top:12px;border-top:1.5px solid var(--line);
+    color:var(--sub);font-size:14.5px}
+  .methodbox .mgen div{margin:2px 0}
 </style>
 </head>
 <body>
@@ -321,8 +332,9 @@
             <div class="next-val" id="heroStep"></div>
           </div>
         </div>
+        <div id="staffBox" class="staffbox hidden"></div>
         <div class="beatbars" id="beatBars"></div>
-        <div class="hero-meta"><span id="heroScore"></span></div>
+        <div class="hero-meta"><button id="methodBtn" type="button" class="hidden">やり方</button><span id="heroScore"></span></div>
       </div>
       <div id="inputLine" class="inputline hidden"></div>
       <div id="choices" class="choices"></div>
@@ -333,6 +345,7 @@
         <button id="checkBtn" class="primary" type="button">判定</button>
       </div>
       <div id="feedback" class="feedback"></div><div id="summary" class="summary hidden"></div>
+      <div id="methodBox" class="methodbox hidden"></div>
       <div class="piano" id="piano"></div>
       <div class="transport">
         <button id="playBtn" class="playbig" type="button" aria-label="聞く">▶</button>
@@ -551,6 +564,11 @@ const EXERCISES=[
    {label:'下行',desc:'下がる音程。メロディは下行も多い。'},
    {label:'同時に鳴る',desc:'2音同時。和音の中の距離を聞く。'},
    {label:'調ランダム',desc:'基準の音が毎回変わる。'}]},
+ {id:'ivname',title:'音程の名前',desc:'2つの音を見て、長短増減つきで度数を答える。',
+  steps:[
+   {label:'基礎（白鍵のみ）',desc:'白鍵同士。文字を数えて度数、半音数で長短。'},
+   {label:'変化音あり',desc:'♯・♭が混ざる。長・短・完全まで。'},
+   {label:'上下・増減まで',desc:'下行も、増・減も。'}]},
  {id:'chord',title:'和音当て',desc:'コードの種類を聞き分ける。伴奏付けの要。',
   steps:[
    {label:'メジャー／マイナー',desc:'明るいか、切ないか。まずこの2つ。'},
@@ -630,9 +648,10 @@ function itemLabel(key){
   if(kind==='prog') return v;
   if(kind==='rhythm') return 'リズム'+v;
   if(kind==='melody') return NAMES[+v];
+  if(kind==='ivname') return v;
   return key;
 }
-const itemExercise=key=>({note:0,interval:1,chord:2,root:2,scale:3,degree:3,melody:4,prog:5,rhythm:6})[key.split(':')[0]];
+const itemExercise=key=>({note:0,interval:1,ivname:2,chord:3,root:3,scale:4,degree:4,melody:5,prog:6,rhythm:7})[key.split(':')[0]];
 function prog(exId,step){
   const k=exId+':'+step;
   if(!store.progress[k]) store.progress[k]={n:0,correct:0,streak:0,best:0};
@@ -692,6 +711,157 @@ const RHYTHM_POOL={
  2:[[0,4,8,12],[0,3,6,8,12],[0,6,8,14],[0,4,7,8,12],[0,2,4,8,10,12],
     [0,7,8,12],[0,4,8,11,12],[0,3,8,12,14]]};
 
+
+/* ================= 音程の名前（楽典） =================
+   度数＝文字を両端含めて数える。長・完全の基準半音数は
+   長調の音階（全全半全全全半）の累計 2・4・5・7・9・11・12。
+   基準より半音広い＝増、長より狭い＝短、短・完全より狭い＝減。 */
+const IV_LETTERS=['C','D','E','F','G','A','B'];
+const IV_NATURAL=[0,2,4,5,7,9,11];           /* C D E F G A B の半音位置 */
+const IV_BASE={1:0,2:2,3:4,4:5,5:7,6:9,7:11,8:12}; /* 長・完全の基準半音数 */
+const IV_PERFECT=[1,4,5,8];
+function spelledNote(letter,acc,octave){
+  return {letter,acc,octave,
+    dia:octave*7+letter,
+    midi:(octave+1)*12+IV_NATURAL[letter]+acc,
+    name:IV_LETTERS[letter]+(acc>0?'♯':acc<0?'♭':'')+octave};
+}
+function noteFromDia(dia,acc){
+  const octave=Math.floor(dia/7), letter=((dia%7)+7)%7;
+  return spelledNote(letter,acc,octave);
+}
+/* 綴りから音程名を判定する（上下どちらも距離で判定） */
+function intervalName(a,b){
+  const degree=Math.abs(b.dia-a.dia)+1;
+  const semis=Math.abs(b.midi-a.midi);
+  const base=IV_BASE[degree], diff=semis-base;
+  let quality;
+  if(IV_PERFECT.includes(degree))
+    quality=diff===0?'完全':diff===1?'増':diff===-1?'減':diff>1?'重増':'重減';
+  else
+    quality=diff===0?'長':diff===-1?'短':diff===1?'増':diff===-2?'減':diff>1?'重増':'重減';
+  return {degree,semis,base,quality,label:quality+degree+'度'};
+}
+const IV_LABELS_BASIC=['短2度','長2度','短3度','長3度','完全4度','完全5度',
+  '短6度','長6度','短7度','長7度','完全8度'];
+const IV_LABELS_ALL=[...IV_LABELS_BASIC,'増2度','減3度','増3度','減4度','増4度',
+  '減5度','増5度','減6度','増6度','減7度','増7度','減8度','増8度'];
+function ivLabelSemis(label){
+  const m=label.match(/^(完全|長|短|増|減)(\d)度$/);
+  const degree=+m[2];
+  const off={'完全':0,'長':0,'短':-1,'増':1,'減':IV_PERFECT.includes(degree)?-1:-2}[m[1]];
+  return {degree,semis:IV_BASE[degree]+off};
+}
+/* E♯・B♯・F♭・C♭ のような綴りは出さない */
+function ivSensible(n){
+  if(Math.abs(n.acc)>1) return false;
+  if(n.acc===1&&(n.letter===2||n.letter===6)) return false; /* E♯ B♯ */
+  if(n.acc===-1&&(n.letter===3||n.letter===0)) return false; /* F♭ C♭ */
+  return true;
+}
+function genIvName(step){
+  const labels=step===2?IV_LABELS_ALL:IV_LABELS_BASIC;
+  for(let attempt=0;attempt<60;attempt++){
+    const label=wpick(labels,x=>'ivname:'+x);
+    const {degree,semis}=ivLabelSemis(label);
+    const down=step===2&&Math.random()<0.4;
+    const starts=[];
+    for(let letter=0;letter<7;letter++)
+      for(const acc of (step===0?[0]:[-1,0,1])){
+        const a=spelledNote(letter,acc,down?5:4);
+        if(ivSensible(a)) starts.push(a);
+      }
+    for(const a of shuffle(starts)){
+      const bDia=a.dia+(down?-1:1)*(degree-1);
+      const bNat=noteFromDia(bDia,0);
+      const bAcc=(a.midi+(down?-semis:semis))-bNat.midi;
+      const b=noteFromDia(bDia,bAcc);
+      if(!ivSensible(b)) continue;
+      if(step===0&&b.acc!==0) continue;
+      if(step===1&&a.acc===0&&b.acc===0) continue; /* 変化音を必ず含める */
+      if(b.midi<55||b.midi>86) continue;
+      const info=intervalName(a,b);
+      if(info.label!==label) continue; /* 念のため照合 */
+      /* 選択肢：同度数の別品質を優先した近いもの3つ */
+      const pool=labels.filter(x=>x!==label).map(x=>{
+        const y=ivLabelSemis(x);
+        return {x,score:(y.degree===degree?0:10)+Math.abs(y.semis-semis)
+          +Math.abs(y.degree-degree)*2+Math.random()*1.5};
+      }).sort((p,q)=>p.score-q.score);
+      const choices=shuffle([label,...pool.slice(0,3).map(p=>p.x)]);
+      const letters=[];
+      for(let i=0;i<degree;i++)
+        letters.push(IV_LETTERS[(((a.letter+(down?-i:i))%7)+7)%7]);
+      const baseName=(IV_PERFECT.includes(degree)?'完全':'長')+degree+'度';
+      const diff=semis-IV_BASE[degree];
+      const cmp=diff===0?'基準ちょうどな':diff>0?'基準より半音'+diff+'つ広い'
+        :'基準より半音'+(-diff)+'つ狭い';
+      return {type:'choice',notes:[a.midi,b.midi],gap:0.55,
+        answer:label,choices,items:['ivname:'+label],
+        sig:a.name+'>'+b.name,
+        iv:{a,b,down,...info},
+        prompt:a.name+' → '+b.name,
+        explain:a.name+' → '+b.name+' は'+label+'。',
+        method:[
+          '手順1　'+letters.join('・')+' で '+degree+'度',
+          '手順2　'+baseName+'の基準は半音'+IV_BASE[degree]+'つ',
+          '手順3　'+a.name+'→'+b.name+' は半音'+semis+'つ。'+cmp+'ので '+label]};
+    }
+  }
+  /* ここには来ないはずだが、念のため固定問題 */
+  const a=spelledNote(5,0,4),b=spelledNote(3,0,5),info=intervalName(a,b);
+  return {type:'choice',notes:[a.midi,b.midi],gap:0.55,answer:info.label,
+    choices:shuffle([info.label,'長6度','完全5度','短7度']),
+    items:['ivname:'+info.label],sig:a.name+'>'+b.name,
+    iv:{a,b,down:false,...info},prompt:a.name+' → '+b.name,
+    explain:a.name+' → '+b.name+' は'+info.label+'。',
+    method:['手順1　A・B・C・D・E・F で 6度','手順2　長6度の基準は半音9つ',
+      '手順3　A4→F5 は半音8つ。基準より半音1つ狭いので 短6度']};
+}
+/* 五線譜（ト音記号）に2音を描く */
+function staffSVG(a,b){
+  const gap=15, x1=150, x2=245, w=320;
+  const bottomDia=30; /* E4＝一番下の線 */
+  const ds=[a.dia,b.dia];
+  const maxD=Math.max(...ds,38), minD=Math.min(...ds,30);
+  const topY=34+(maxD-38)*gap/2;
+  const yFor=d=>topY+(38-d)*gap/2;
+  const h=yFor(minD)+52;
+  let g='';
+  for(let i=0;i<5;i++){
+    const y=topY+i*gap;
+    g+='<line x1="34" x2="'+(w-18)+'" y1="'+y+'" y2="'+y+
+      '" stroke="currentColor" stroke-width="1.4" opacity=".65"/>';
+  }
+  g+='<text x="36" y="'+(yFor(30)+8)+'" font-size="72" fill="currentColor">𝄞</text>';
+  [[a,x1],[b,x2]].forEach(([n,x])=>{
+    const y=yFor(n.dia);
+    /* 加線 */
+    for(let d=40;d<=n.dia;d+=2)
+      g+='<line x1="'+(x-19)+'" x2="'+(x+19)+'" y1="'+yFor(d)+'" y2="'+yFor(d)+
+        '" stroke="currentColor" stroke-width="1.4"/>';
+    for(let d=28;d>=n.dia;d-=2)
+      g+='<line x1="'+(x-19)+'" x2="'+(x+19)+'" y1="'+yFor(d)+'" y2="'+yFor(d)+
+        '" stroke="currentColor" stroke-width="1.4"/>';
+    if(n.acc!==0)
+      g+='<text x="'+(x-34)+'" y="'+(y+9)+'" font-size="27" fill="currentColor">'+
+        (n.acc>0?'♯':'♭')+'</text>';
+    const stemDown=n.dia>=34;
+    g+='<line x1="'+(stemDown?x-10:x+10)+'" x2="'+(stemDown?x-10:x+10)+
+      '" y1="'+y+'" y2="'+(stemDown?y+50:y-50)+
+      '" stroke="currentColor" stroke-width="2"/>';
+    g+='<ellipse cx="'+x+'" cy="'+y+'" rx="11.5" ry="7.8" fill="currentColor" '+
+      'transform="rotate(-16 '+x+' '+y+')"/>';
+  });
+  return '<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" role="img" '+
+    'aria-label="'+a.name+' から '+b.name+'">'+g+'</svg>';
+}
+const IV_METHOD_GENERAL=[
+  '文字を両端含めて数える ＝ 度数',
+  '2・3・6・7度は長／短、4・5・8度は完全',
+  '基準（長・完全）の半音数：2度2・3度4・4度5・5度7・6度9・7度11・8度12（全全半全全全半）',
+  '基準より半音広い＝増 ／ 長より狭い＝短 ／ 短・完全より狭い＝減'];
+
 function genQuestion(exId,step){
   switch(exId){
   case 'note':{
@@ -728,6 +898,7 @@ function genQuestion(exId,step){
       prompt:step===5?'音程・調ランダム':harmonic?'音程（同時）':'音程',
       explain:fullName(base)+' → '+fullName(b)+' は'+INTERVALS[iv]+'（半音'+iv+'個分）。'};
   }
+  case 'ivname': return genIvName(step);
   case 'chord':{
     if(step===4){ /* 種類＋ルート：コード名まで当てる */
       const keys=['maj','min','dim','aug','maj7','dom7','min7','m7b5'];
@@ -840,7 +1011,7 @@ function genQuestion(exId,step){
 async function playQuestion(q){
   const ac=await ensureAudio(), base=ac.currentTime+0.06;
   /* 音程当ては1音目自体が基準になるので、基準音は鳴らさない（手動ボタンは有効） */
-  if(store.settings.ref&&q.exId!=='interval'){
+  if(store.settings.ref&&q.exId!=='interval'&&q.exId!=='ivname'){
     scheduleTone(ac,q.refMidi!=null?q.refMidi:60,base,0.8,0.4);
     playBody(ac,q,base+0.85);
   }else playBody(ac,q,base);
@@ -956,7 +1127,7 @@ function renderScore(){
 /* 直前と全く同じ問題（同じ音・同じパターン）の連続を避けるための署名。
    答えのラベルだけが同じ（例：上がった/下がった）場合は別問題として許容する */
 function questionKey(q){
-  return JSON.stringify([q.type,q.answer,q.notes,q.chordNotes,q.chords,q.pattern]);
+  return JSON.stringify([q.type,q.answer,q.notes,q.chordNotes,q.chords,q.pattern,q.sig]);
 }
 function newQuestion(){
   /* 無限ランダム出題：毎回その場で生成し、終わりはない */
@@ -972,6 +1143,20 @@ function newQuestion(){
   $('summary').classList.add('hidden');
   $('refBtn').textContent='基準音 '+NAMES[((state.q.refMidi!=null?state.q.refMidi:60)%12)];
   renderChoices(); renderAlphaPad(); renderInputLine(); renderScore(); clearKeyMarks();
+  const isIv=curEx().id==='ivname';
+  $('prompt').style.fontSize=isIv?'clamp(36px,9.5vw,58px)':'';
+  const sb=$('staffBox');
+  if(isIv&&state.q.iv){sb.innerHTML=staffSVG(state.q.iv.a,state.q.iv.b);
+    sb.classList.remove('hidden');}
+  else{sb.innerHTML='';sb.classList.add('hidden');}
+  $('methodBtn').classList.toggle('hidden',!isIv);
+  $('methodBox').classList.add('hidden'); $('methodBox').innerHTML='';
+  $('piano').classList.toggle('hidden',isIv);
+  $('refBtn').classList.toggle('hidden',isIv);
+  if(isIv){ /* 書面クイズ：自動再生しない。音は再生ボタンで任意に */
+    $('playBtn').textContent='▶'; $('playLabel').textContent='音を聞く';
+    return;
+  }
   /* 自動再生：ステップに入った時・次へ進んだ時に基準音＋問題をそのまま鳴らす */
   $('playBtn').textContent='↻'; $('playLabel').textContent='もう一度';
   playQuestion(state.q);
@@ -1087,6 +1272,19 @@ function correctText(){
   if(q.type==='rhythm') return 'ABCD'[q.answer];
   return q.answer;
 }
+function renderMethod(showSpecific){
+  const box=$('methodBox'), q=state.q;
+  if(!q||curEx().id!=='ivname') return;
+  let h='';
+  if(showSpecific&&q.method)
+    h+=q.method.map((t,i)=>{
+      const parts=t.split('　');
+      return '<div class="mstep"><b>'+parts[0]+'</b>　'+(parts[1]||'')+'</div>';
+    }).join('');
+  h+='<div class="mgen">'+IV_METHOD_GENERAL.map(t=>'<div>'+t+'</div>').join('')+'</div>';
+  box.innerHTML=h;
+  box.classList.remove('hidden');
+}
 function showFeedback(ok,extra){
   const fb=$('feedback');
   fb.className='feedback show '+(ok?'ok':'ng');
@@ -1094,6 +1292,7 @@ function showFeedback(ok,extra){
     '<span class="answer">'+correctText()+'</span>'+
     (extra?'<span class="marks">'+extra+'</span>':'');
   $('nextBtn').classList.remove('hidden');
+  if(curEx().id==='ivname') renderMethod(true); /* 答えたら手順を表示（畳める） */
   if(store.settings.mode==='set10'&&state.setN>=10) showSummary();
 }
 function answerChoice(choice,btn){
@@ -1233,6 +1432,11 @@ $('soundTestBtn').addEventListener('click',async()=>{
 });
 $('refBtn').addEventListener('click',()=>playTone(state.q&&state.q.refMidi!=null?state.q.refMidi:60,0,1.0,0.45));
 $('nextBtn').addEventListener('click',newQuestion);
+$('methodBtn').addEventListener('click',()=>{
+  const box=$('methodBox');
+  if(!box.classList.contains('hidden')){box.classList.add('hidden');return;}
+  renderMethod(state.answered);
+});
 $('undoNoteBtn').addEventListener('click',()=>{
   if(state.answered) return;
   state.input.pop(); renderInputLine();
@@ -1279,7 +1483,7 @@ buildPiano();
 applySettings();
 renderHome();
 /* テスト・デバッグ用 */
-window.ET={state,EXERCISES,genQuestion,openExercise,newQuestion,store,ensureAudio,getAC:()=>AC,wpick,itemWeight,recordItems,renderHome};
+window.ET={state,EXERCISES,genQuestion,openExercise,newQuestion,store,ensureAudio,getAC:()=>AC,wpick,itemWeight,recordItems,renderHome,intervalName,spelledNote,genIvName,staffSVG};
 </script>
 </body>
 </html>
