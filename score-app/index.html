@@ -831,6 +831,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <button class="notebtn" data-dur="6" title="32分音符"><svg viewBox="0 0 24 34" aria-hidden="true"><ellipse cx="10" cy="27" rx="5.3" ry="3.7" transform="rotate(-16 10 27)" fill="currentColor"/><line x1="14.9" y1="26" x2="14.9" y2="5" stroke="currentColor" stroke-width="1.7"/><path d="M14.9 5 C19.2 6.2 20.4 9.6 18.2 13.6 C19.6 10 18.4 7.8 14.9 9.4 Z" fill="currentColor"/><path d="M14.9 10.4 C19.2 11.6 20.4 15 18.2 19 C19.6 15.4 18.4 13.2 14.9 14.8 Z" fill="currentColor"/><path d="M14.9 15.8 C19.2 17 20.4 20.4 18.2 24.4 C19.6 20.8 18.4 18.6 14.9 20.2 Z" fill="currentColor"/></svg></button>
         <button id="dotBtn" title="付点">付点</button>
         <button id="tupBtn" title="三連符">三連符</button>
+        <button id="simplifyBtn" title="選択範囲を単純に書き直す：タイで結ばれた同音を1つの音符に、連続する休符を大きな休符にまとめる（小節・拍の小節線をまたぐものは残す）">音価をまとめる</button>
       </div>
       <div class="pal-group grp"><span class="grp-label">装飾</span>
         <button id="graceAddBtn" title="装飾音（前打音）を追加"><svg viewBox="0 0 24 34" aria-hidden="true"><ellipse cx="9" cy="28" rx="4.6" ry="3.2" transform="rotate(-16 9 28)" fill="currentColor"/><line x1="13.3" y1="27" x2="13.3" y2="8" stroke="currentColor" stroke-width="1.6"/><path d="M13.3 8 C17 9 18 11.8 16.2 15 C17.3 12.2 16.4 10.4 13.3 11.6 Z" fill="currentColor"/><line x1="7" y1="31" x2="17" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>装飾音</button>
@@ -886,7 +887,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <button title="選択中の音を休符にする／休符を音符に戻す（R）" id="toRestBtn">休符にする</button>
         <button id="addAfterBtn" title="音価を選ぶポップアップを開き、選択中の音の直前に音を挿入（未選択なら末尾に追加）">＋ 音</button>
         <button id="selectAllBtn" title="全ての音を選択（Ctrl+A）。範囲選択の操作（コピー／休符化／削除など）がそのまま使えます">全選択</button>
-        <button id="simplifyBtn" title="選択範囲を単純に書き直す：タイで結ばれた同音を1つの音符に、連続する休符を大きな休符にまとめる">音価をまとめる</button>
         <button title="選択中の音を削除する（Delete）" id="delBtn" class="danger">削除</button>
       </div>
       </div>
@@ -938,7 +938,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <button id="rangeRestBtn" title="選択範囲を全部休符にする">休符にする</button>
         <button id="addAfterBtn2" title="音価を選ぶポップアップを開き、選択範囲の先頭の直前に音を挿入">＋ 音</button>
         <button id="selectAllBtn2" title="全ての音を選択（Ctrl+A）">全選択</button>
-        <button id="rangeSimplifyBtn" title="選択範囲を単純に書き直す：タイで結ばれた同音を1つの音符に、連続する休符を大きな休符にまとめる（小節・拍の小節線をまたぐものは残す）">音価をまとめる</button>
         <button id="rangeDelBtn" class="danger" title="選択範囲の音を削除する">削除</button>
       </div>
       <span class="chip hint">移調 <kbd>↑</kbd><kbd>↓</kbd>（半音）</span>
@@ -10605,7 +10604,6 @@ function wireEvents() {
   if ($('fxChartInst')) $('fxChartInst').addEventListener('change', renderFxChart);
   if ($('meterModal')) $('meterModal').addEventListener('click', e => { if (e.target === $('meterModal')) closeMeterPicker(); });
   if ($('simplifyBtn')) $('simplifyBtn').addEventListener('click', simplifyRange);
-  if ($('rangeSimplifyBtn')) $('rangeSimplifyBtn').addEventListener('click', simplifyRange);
   /* 入出力 */
   $('jsonSaveBtn').addEventListener('click', () => {
     download(safeName() + '.json', new Blob([JSON.stringify(serialize(), null, 1)], { type: 'application/json' }));
