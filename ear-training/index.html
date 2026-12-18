@@ -247,6 +247,25 @@
     .alphagrid button{min-height:76px;font-size:27px}
     .transport .playbig{width:60px;height:60px}
   }
+
+  /* ===== 抜本改善：統計・弱点・色分け・結果 ===== */
+  .stats{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px}
+  .statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+  .statgrid b{display:block;font-size:30px;line-height:1.1}
+  .statgrid span{font-size:12px;color:var(--sub);font-weight:700}
+  .weak{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .weak button{min-height:44px;font-weight:800;border-width:2px}
+  .weak .wlab{align-self:center;font-size:13px;color:var(--sub);font-weight:800}
+  .hist{display:flex;align-items:flex-end;gap:4px;height:54px;margin-top:14px}
+  .hist i{flex:1;background:var(--salmon);border-radius:4px 4px 0 0;min-height:4px;display:block}
+  .alphagrid button{border-top:8px solid var(--pc,var(--btnline))}
+  .hero.pulse{box-shadow:0 0 0 4px var(--salmon)}
+  .summary{background:var(--panel2);border:3px solid var(--salmon);border-radius:18px;padding:24px;margin:18px 0;text-align:center}
+  .summary .big{font-size:56px;font-weight:800;line-height:1.1}
+  .summary .row{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .summary button{min-height:56px;font-size:17px;font-weight:800;border-width:2px;padding:10px 24px}
+  .settings input[type=range]{width:110px}
+  @media(max-width:560px){.statgrid b{font-size:24px}}
 </style>
 </head>
 <body>
@@ -266,10 +285,24 @@
     </label>
     <label><input type="checkbox" id="refChk"> 基準音C</label>
     <label><input type="checkbox" id="unlockChk"> 全解放</label>
+    <label>音色
+      <select id="timbreSel">
+        <option value="piano">ピアノ</option>
+        <option value="ocarina">オカリナ</option>
+        <option value="whistle">ホイッスル</option>
+      </select>
+    </label>
+    <label>音量 <input type="range" id="volRange" min="0" max="100" step="5"></label>
+    <label>出題
+      <select id="modeSel">
+        <option value="endless">無限</option>
+        <option value="set10">10問</option>
+      </select>
+    </label>
   </div>
 
   <section id="homeView">
-    <div id="exList"></div>
+    <div id="statsBox"></div><div id="exList"></div>
   </section>
 
   <section id="exView" class="hidden">
@@ -299,7 +332,7 @@
         <button id="hearInputBtn" type="button">入力再生</button>
         <button id="checkBtn" class="primary" type="button">判定</button>
       </div>
-      <div id="feedback" class="feedback"></div>
+      <div id="feedback" class="feedback"></div><div id="summary" class="summary hidden"></div>
       <div class="piano" id="piano"></div>
       <div class="transport">
         <button id="playBtn" class="playbig" type="button" aria-label="聞く">▶</button>
@@ -317,6 +350,8 @@
 const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const SOLFEGE=['ド','ド♯','レ','レ♯','ミ','ファ','ファ♯','ソ','ソ♯','ラ','ラ♯','シ'];
 const WHITE=[0,2,4,5,7,9,11];
+const PC_COLORS=['#e8763a','#c45b8a','#5b9bd5','#7a6fd0','#58c472','#e0c04e','#b48a3a','#5fc4c0','#4a7fc1','#e06a8a','#8a9a3a','#d08a4e'];
+const pcColor=m=>PC_COLORS[((m%12)+12)%12];
 const isWhite=m=>WHITE.includes(((m%12)+12)%12);
 const noteName=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const solfege=m=>SOLFEGE[((m%12)+12)%12];
@@ -344,7 +379,7 @@ function ensureAudio(){
     }catch(e){}
     if(!AC){
       AC=new (window.AudioContext||window.webkitAudioContext)();
-      master=AC.createGain(); master.gain.value=1.0;
+      master=AC.createGain(); master.gain.value=(typeof store!=='undefined'&&store.settings.volume!=null)?store.settings.volume:1.0;
       const comp=AC.createDynamicsCompressor();
       comp.threshold.value=-18; comp.ratio.value=6;
       master.connect(comp); comp.connect(AC.destination);
@@ -385,18 +420,35 @@ function scheduleTone(ac,midi,t,dur=1.1,vel=0.5){
   const f=freq(midi); window.__toneCount=(window.__toneCount||0)+1;
   (window.__toneLog=window.__toneLog||[]).push({midi,t});
   vel=Math.min(0.9,vel*1.5);
+  const timbre=(typeof store!=='undefined'&&store.settings.timbre)||'piano';
   const g=ac.createGain(); g.connect(master);
   const lp=ac.createBiquadFilter(); lp.type='lowpass';
-  lp.frequency.value=Math.min(6500,f*7); lp.connect(g);
-  [[1,1],[2,0.5],[3,0.22],[4,0.09]].forEach(([mult,amp])=>{
+  lp.frequency.value=timbre==='piano'?Math.min(6500,f*7):Math.min(9000,f*5); lp.connect(g);
+  const partials=timbre==='piano'?[[1,1],[2,0.5],[3,0.22],[4,0.09]]
+    :timbre==='ocarina'?[[1,1],[2,0.12],[3,0.03]]
+    :[[1,1],[2,0.25],[3,0.06]];
+  partials.forEach(([mult,amp])=>{
     const o=ac.createOscillator(); o.type='sine'; o.frequency.value=f*mult;
+    if(timbre==='whistle'&&mult===1){ /* ビブラート */
+      const lfo=ac.createOscillator(); lfo.frequency.value=5.5;
+      const lg=ac.createGain(); lg.gain.setValueAtTime(0,t);
+      lg.gain.linearRampToValueAtTime(f*0.006,t+0.25);
+      lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t+dur+0.1);
+    }
     const og=ac.createGain(); og.gain.value=amp;
     o.connect(og); og.connect(lp); o.start(t); o.stop(t+dur+0.1);
   });
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(vel,t+0.008);
-  g.gain.exponentialRampToValueAtTime(Math.max(vel*0.25,0.001),t+Math.min(dur,0.55));
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  if(timbre==='piano'){
+    g.gain.linearRampToValueAtTime(vel,t+0.008);
+    g.gain.exponentialRampToValueAtTime(Math.max(vel*0.25,0.001),t+Math.min(dur,0.55));
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  }else{ /* 管楽器風：柔らかい立ち上がり＋持続＋リリース */
+    const atk=timbre==='ocarina'?0.06:0.04;
+    g.gain.linearRampToValueAtTime(vel*0.85,t+atk);
+    g.gain.setValueAtTime(vel*0.85,t+Math.max(atk,dur-0.12));
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  }
 }
 function scheduleClick(ac,t,accent=false){
   const o=ac.createOscillator(); o.type='sine'; o.frequency.value=accent?1560:1040;
@@ -437,19 +489,22 @@ const EXERCISES=[
    {label:'2度〜5度（上行）',desc:'長2度・長3度・完全4度・完全5度。'},
    {label:'2度〜8度（上行）',desc:'短い音程も含めてオクターブまで。'},
    {label:'下行',desc:'下がる音程。メロディは下行も多い。'},
-   {label:'同時に鳴る',desc:'2音同時。和音の中の距離を聞く。'}]},
+   {label:'同時に鳴る',desc:'2音同時。和音の中の距離を聞く。'},
+   {label:'調ランダム',desc:'基準の音が毎回変わる。'}]},
  {id:'chord',title:'和音当て',desc:'コードの種類を聞き分ける。伴奏付けの要。',
   steps:[
    {label:'メジャー／マイナー',desc:'明るいか、切ないか。まずこの2つ。'},
    {label:'＋ディミニッシュ／オーギュメント',desc:'不安定な響きの2種類が加わる。'},
    {label:'7thコード',desc:'maj7・7・m7・m7♭5。ジャズやポップスの色。'},
-   {label:'転回形',desc:'一番下の音がルートかどうかを聞く。'}]},
+   {label:'転回形',desc:'一番下の音がルートかどうかを聞く。'},
+   {label:'種類＋ルート',desc:'コード名まで当てる。'}]},
  {id:'scale',title:'スケール当て',desc:'音階の響きの違い。曲の調や雰囲気が分かる。',
   steps:[
    {label:'長調／自然短調',desc:'明るい長調と、素直な短調。'},
    {label:'短調の3種類',desc:'自然・和声（ハーモニック）・旋律（メロディック）。'},
    {label:'ペンタトニック',desc:'5音音階。ヨンナナ抜きの響きもここ。'},
-   {label:'モード',desc:'ドリアン・ミクソリディアン・リディアン・フリジアン。'}]},
+   {label:'モード',desc:'ドリアン・ミクソリディアン・リディアン・フリジアン。'},
+   {label:'度数',desc:'音階の中の何番目か。'}]},
  {id:'melody',title:'メロディ聴音',desc:'短いフレーズを聞いて鍵盤で再現する。耳コピそのもの。',
   steps:[
    {label:'3音・白鍵',desc:'3音だけ。何度聞いてもOK。'},
@@ -460,7 +515,8 @@ const EXERCISES=[
   steps:[
    {label:'定番3パターン（ハ長調）',desc:'I–V–vi–IV などの王道進行を聞き分ける。'},
    {label:'パターン追加',desc:'王道進行・小室進行などが加わる。'},
-   {label:'調が変わる',desc:'キーがランダムに。度数で聞く練習。'}]},
+   {label:'調が変わる',desc:'キーがランダムに。度数で聞く練習。'},
+   {label:'度数・調ランダム',desc:'1-5-6-4 の数字で答える。'}]},
  {id:'rhythm',title:'リズム聴音',desc:'リズムのパターンを当てる。音程と並ぶ耳コピの柱。',
   steps:[
    {label:'8分音符の格子',desc:'1小節を8つに割った格子で、鳴る位置を当てる。'},
@@ -477,6 +533,46 @@ try{
   if(store.settings.ref===undefined) store.settings.ref=true;
 }catch(e){}
 function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(store));}catch(e){}}
+/* 旧データ移行：items（項目別成績）/sessions（履歴）/音色・音量・出題モードを追加 */
+if(!store.items) store.items={};
+if(!Array.isArray(store.sessions)) store.sessions=[];
+if(!store.settings.timbre) store.settings.timbre='piano';
+if(store.settings.volume==null) store.settings.volume=1.0;
+if(!store.settings.mode) store.settings.mode='endless';
+function itemStat(key){return store.items[key]||{n:0,correct:0};}
+/* 弱い項目ほど出やすくする重み付き抽選（未出題は少し多め） */
+function itemWeight(key){
+  const st=itemStat(key);
+  if(!st.n) return 1.4;
+  const acc=st.correct/st.n;
+  return 1+3.2*(1-acc)*Math.min(1,st.n/6);
+}
+function wpick(arr,keyFn){
+  let total=0; const ws=arr.map(x=>{const w=itemWeight(keyFn(x));total+=w;return w;});
+  let r=Math.random()*total;
+  for(let i=0;i<arr.length;i++){r-=ws[i]; if(r<=0) return arr[i];}
+  return arr[arr.length-1];
+}
+function recordItems(keys,ok){
+  (keys||[]).forEach(k=>{
+    if(!store.items[k]) store.items[k]={n:0,correct:0};
+    store.items[k].n++; if(ok) store.items[k].correct++;
+  });
+}
+function itemLabel(key){
+  const [kind,v]=key.split(/:(.*)/).filter(Boolean);
+  if(kind==='note') return NAMES[+v];
+  if(kind==='interval') return INTERVALS[+v]||v;
+  if(kind==='chord') return (CHORDS[v]||{}).label||v;
+  if(kind==='root') return NAMES[+v];
+  if(kind==='scale') return (SCALES[v]||{}).label||v;
+  if(kind==='degree') return v+'度';
+  if(kind==='prog') return v;
+  if(kind==='rhythm') return 'リズム'+v;
+  if(kind==='melody') return NAMES[+v];
+  return key;
+}
+const itemExercise=key=>({note:0,interval:1,chord:2,root:2,scale:3,degree:3,melody:4,prog:5,rhythm:6})[key.split(':')[0]];
 function prog(exId,step){
   const k=exId+':'+step;
   if(!store.progress[k]) store.progress[k]={n:0,correct:0,streak:0,best:0};
@@ -541,8 +637,9 @@ function genQuestion(exId,step){
   case 'note':{
     const ranges=[[60,71,true],[60,83,true],[60,71,false],[60,83,false]];
     const [lo,hi,whiteOnly]=ranges[step];
-    let m; do{m=rand(lo,hi);}while(whiteOnly&&!isWhite(m));
-    return {type:'note',answer:m,
+    const pool=[]; for(let m=lo;m<=hi;m++) if(!whiteOnly||isWhite(m)) pool.push(m);
+    const m=wpick(pool,x=>'note:'+(x%12));
+    return {type:'note',answer:m,items:['note:'+(m%12)],
       prompt:'単音',
       explain:'正解は '+fullName(m)+'。基準音のドから数えると分かりやすいよ。'};
   }
@@ -550,93 +647,129 @@ function genQuestion(exId,step){
     if(step===0){
       const a=rand(62,74); let b; do{b=rand(60,79);}while(Math.abs(b-a)<2);
       const ans=b>a?'上がった':'下がった';
-      return {type:'choice',notes:[a,b],gap:0.55,answer:ans,
+      return {type:'choice',notes:[a,b],gap:0.55,answer:ans,items:['interval:'+Math.abs(b-a)],
         choices:['上がった','下がった'],
         prompt:'上？ 下？',
         explain:fullName(a)+' → '+fullName(b)+' で'+ans+'（半音'+Math.abs(b-a)+'個分）。'};
     }
     const sets=[[2,4,5,7],[1,2,3,4,5,6,7,8,9,10,11,12],
-                [1,2,3,4,5,6,7,8,9,10,11,12],[1,2,3,4,5,6,7,8,9,10,11,12]];
-    const ivs=sets[step-1], iv=pick(ivs);
+                [1,2,3,4,5,6,7,8,9,10,11,12],[1,2,3,4,5,6,7,8,9,10,11,12],
+                [1,2,3,4,5,6,7,8,9,10,11,12]];
+    const ivs=sets[step-1], iv=wpick(ivs,x=>'interval:'+x);
     const down=step===3, harmonic=step===4;
-    const base=harmonic?rand(57,72-iv):(down?rand(60+iv,79):rand(57,79-iv));
+    /* 調ランダム（step5）：基準音＝開始音そのもの、調が毎回変わる */
+    const base=step===5?rand(55,67):harmonic?rand(57,72-iv):(down?rand(60+iv,79):rand(57,79-iv));
     const b=down?base-iv:base+iv;
     const choices=shuffle([...new Set([iv,...shuffle(ivs.filter(x=>x!==iv)).slice(0,3)])])
       .map(x=>INTERVALS[x]);
     return {type:'choice',notes:[base,b],gap:harmonic?0:0.55,harmonic,
-      answer:INTERVALS[iv],choices,
-      prompt:harmonic?'音程（同時）':'音程',
+      answer:INTERVALS[iv],choices,items:['interval:'+iv],
+      refMidi:step===5?base:undefined,
+      prompt:step===5?'音程・調ランダム':harmonic?'音程（同時）':'音程',
       explain:fullName(base)+' → '+fullName(b)+' は'+INTERVALS[iv]+'（半音'+iv+'個分）。'};
   }
   case 'chord':{
+    if(step===4){ /* 種類＋ルート：コード名まで当てる */
+      const keys=['maj','min','dim','aug','maj7','dom7','min7','m7b5'];
+      const key=wpick(keys,k=>'chord:'+k);
+      const rootPc=wpick([0,2,4,5,7,9,11,1,3,6,8,10],x=>'root:'+x);
+      const root=57+((rootPc-9+12)%12);
+      const label=r=>NAMES[r%12]+' '+CHORDS[key].label;
+      const others=shuffle(keys.filter(k=>k!==key)).slice(0,2)
+        .map(k=>NAMES[rootPc]+' '+CHORDS[k].label);
+      const otherRoot=(rootPc+pick([5,7,2]))%12;
+      return {type:'choice',chordNotes:CHORDS[key].iv.map(x=>root+x),
+        answer:label(root),items:['chord:'+key,'root:'+rootPc],
+        choices:shuffle([label(root),...others,NAMES[otherRoot]+' '+CHORDS[key].label]),
+        prompt:'和音＋ルート',
+        explain:label(root)+'。'+CHORDS[key].why};
+    }
     const root=pick([57,60,62,64,65,67]);
     if(step===3){
       const kind=pick(['maj','min']), inv=rand(0,2);
       const iv=CHORDS[kind].iv;
       const notes=iv.map((x,i)=>root+x+(i<inv?12:0)).sort((x,y)=>x-y);
       const labels=['基本形（ルートが一番下）','第1転回形（3度が一番下）','第2転回形（5度が一番下）'];
-      return {type:'choice',chordNotes:notes,answer:labels[inv],choices:labels,
+      return {type:'choice',chordNotes:notes,answer:labels[inv],choices:labels,items:['chord:'+kind],
         prompt:'転回形',
         explain:noteName(root)+' '+(kind==='maj'?'メジャー':'マイナー')+'の'+labels[inv]+
           '。一番下は '+fullName(notes[0])+'。'};
     }
     const sets=[['maj','min'],['maj','min','dim','aug'],['maj7','dom7','min7','m7b5']];
-    const keys=sets[step], key=pick(keys), c=CHORDS[key];
-    return {type:'choice',chordNotes:c.iv.map(x=>root+x),
+    const keys=sets[step], key=wpick(keys,k=>'chord:'+k), c=CHORDS[key];
+    return {type:'choice',chordNotes:c.iv.map(x=>root+x),items:['chord:'+key],
       answer:c.label,choices:shuffle(keys.map(k=>CHORDS[k].label)),
       prompt:'和音',
       explain:noteName(root)+' '+c.label+'。'+c.why};
   }
   case 'scale':{
+    if(step===4){ /* 度数：長調を弾いてから1音、何度目か */
+      const root=pick([57,60,62,65,67]);
+      const deg=wpick([1,2,3,4,5,6,7],d=>'degree:'+d);
+      const iv=[0,2,4,5,7,9,11][deg-1];
+      return {type:'choice',notes:[...[0,2,4,5,7,9,11,12].map(x=>root+x),root+iv],
+        gap:0.26,answer:deg+'度',items:['degree:'+deg],refMidi:root,
+        choices:shuffle([deg,...shuffle([1,2,3,4,5,6,7].filter(d=>d!==deg)).slice(0,3)])
+          .map(d=>d+'度'),
+        prompt:'度数',
+        explain:NAMES[root%12]+'長調の'+deg+'度＝'+fullName(root+iv)+'。'};
+    }
     const sets=[['major','natmin'],['natmin','harmin','melmin'],
                 ['majpent','minpent','major','natmin'],
                 ['dorian','mixo','lydian','phrygian']];
-    const keys=sets[step], key=pick(keys), s=SCALES[key];
+    const keys=sets[step], key=wpick(keys,k=>'scale:'+k), s=SCALES[key];
     const root=pick([57,60,62,65]);
-    return {type:'choice',notes:s.iv.map(x=>root+x),gap:0.3,
+    return {type:'choice',notes:s.iv.map(x=>root+x),gap:0.3,items:['scale:'+key],
       answer:s.label,choices:shuffle(keys.map(k=>SCALES[k].label)),
       prompt:'スケール',
       explain:noteName(root)+' から始まる'+s.label+'。'+s.why};
   }
   case 'melody':{
-    const lens=[3,5,6,8], len=lens[step];
+    const lens=[3,5,6,8];
+    /* 連続正解で少しずつ長く（最大+4音） */
+    const len=lens[step]+Math.min(4,Math.floor(progPeek('melody',step).streak/3));
     const whitePool=[60,62,64,65,67,69,71,72,74,76];
     let notes=[];
     if(step<2){
       let idx=rand(2,6); notes.push(whitePool[idx]);
       for(let i=1;i<len;i++){
-        idx=Math.max(0,Math.min(whitePool.length-1,idx+pick([-2,-1,-1,1,1,2])));
+        const cand=[-2,-1,1,2].map(d=>Math.max(0,Math.min(whitePool.length-1,idx+d)));
+        idx=wpick(cand,c=>'melody:'+(whitePool[c]%12));
         notes.push(whitePool[idx]);
       }
     }else{
       let m=rand(64,72); notes.push(m);
       for(let i=1;i<len;i++){
-        m=Math.max(60,Math.min(79,m+pick([-5,-4,-2,-1,1,2,4,5])));
+        const cand=[-5,-4,-2,-1,1,2,4,5].map(d=>Math.max(60,Math.min(79,m+d)));
+        m=wpick(cand,c=>'melody:'+(c%12));
         notes.push(m);
       }
     }
-    return {type:'melody',answer:notes,notes,gap:0.48,
+    return {type:'melody',answer:notes,notes,gap:0.48,items:[...new Set(notes.map(m=>'melody:'+(m%12)))],
       prompt:'メロディ '+len+'音',
       explain:'正解は '+notes.map(fullName).join(' → ')+'。'};
   }
   case 'progression':{
     const pool=step===0?PROGRESSIONS.slice(0,3):PROGRESSIONS;
-    const prog=pick(pool);
-    const keyRoot=step===2?pick([57,59,60,62,64,65,67]):60;
+    const prog=wpick(pool,p=>'prog:'+p.name);
+    const keyRoot=step>=2?pick([57,59,60,62,64,65,67]):60;
     const chords=prog.degs.map(d=>DEGREE_CHORDS[d].map(x=>keyRoot+x));
     const others=shuffle(pool.filter(p=>p!==prog)).slice(0,3);
-    return {type:'choice',chords,answer:prog.name,
-      choices:shuffle([prog.name,...others.map(p=>p.name)]),
-      prompt:'コード進行 '+noteName(keyRoot),
+    const num={I:'1',ii:'2',iii:'3',IV:'4',V:'5',vi:'6'};
+    const fmt=p=>step===3?p.degs.map(d=>num[d]).join('-'):p.name;
+    return {type:'choice',chords,answer:fmt(prog),items:['prog:'+prog.name],
+      choices:shuffle([fmt(prog),...others.map(fmt)]),
+      prompt:'コード進行 '+NAMES[keyRoot%12],
       explain:prog.name+'。'+prog.why};
   }
   case 'rhythm':{
     const slots=step===2?16:8;
     const pool=RHYTHM_POOL[step];
-    const target=pick(pool);
+    const target=wpick(pool,p=>'rhythm:'+slots+':'+pool.indexOf(p));
     const others=shuffle(pool.filter(p=>p!==target)).slice(0,3);
     const patterns=shuffle([target,...others]);
     return {type:'rhythm',slots,pattern:target,patterns,
+      items:['rhythm:'+slots+':'+pool.indexOf(target)],
       answer:patterns.indexOf(target),
       prompt:'リズム',
       explain:'鳴っていたのは '+(step===2?'16分':'8分')+'の格子の '+
@@ -647,7 +780,7 @@ function genQuestion(exId,step){
 async function playQuestion(q){
   const ac=await ensureAudio(), base=ac.currentTime+0.06;
   if(store.settings.ref){
-    scheduleTone(ac,60,base,0.8,0.4);
+    scheduleTone(ac,q.refMidi!=null?q.refMidi:60,base,0.8,0.4);
     playBody(ac,q,base+0.85);
   }else playBody(ac,q,base);
 }
@@ -657,6 +790,14 @@ function playBody(ac,q,base){
   else if(q.type==='rhythm'){
     const slot=q.slots===16?0.19:0.34;
     q.pattern.forEach(i=>scheduleClick(ac,base+i*slot,i%(q.slots/4)===0));
+    /* 拍の視覚パルス（触覚の代わり） */
+    const hero=document.querySelector('.hero');
+    if(hero) for(let i=0;i<q.slots;i++){
+      const delay=(base-ac.currentTime+i*slot)*1000;
+      if(delay<0) continue;
+      setTimeout(()=>{hero.classList.add('pulse');
+        setTimeout(()=>hero.classList.remove('pulse'),110);},delay);
+    }
   }
   else if(q.harmonic){q.notes.forEach(m=>scheduleTone(ac,m,base,1.4,0.42));}
   else if(q.notes){q.notes.forEach((m,i)=>scheduleTone(ac,m,base+i*(q.gap||0.45),0.95));}
@@ -665,12 +806,38 @@ function playBody(ac,q,base){
 
 /* ================= 画面 ================= */
 const $=id=>document.getElementById(id);
-const state={exIdx:0,step:0,q:null,answered:false,input:[],alphaOct:4,lastKey:null};
+const state={exIdx:0,step:0,q:null,answered:false,input:[],alphaOct:4,lastKey:null,setN:0,setCorrect:0,session:null};
 const curEx=()=>EXERCISES[state.exIdx];
 
+function renderStats(){
+  const box=$('statsBox'); if(!box) return;
+  let n=0,c=0,best=0;
+  Object.values(store.progress).forEach(p=>{n+=p.n;c+=p.correct;best=Math.max(best,p.best||0);});
+  const weak=Object.entries(store.items)
+    .filter(([,v])=>v.n>=3&&v.correct/v.n<0.85)
+    .sort((a,b)=>(a[1].correct/a[1].n)-(b[1].correct/b[1].n)).slice(0,5);
+  const hist=store.sessions.filter(x=>x.n>0).slice(-14);
+  box.innerHTML='<div class="stats"><div class="statgrid">'+
+    '<div><b>'+n+'</b><span>総問題</span></div>'+
+    '<div><b>'+(n?Math.round(c/n*100)+'%':'—')+'</b><span>正答率</span></div>'+
+    '<div><b>'+best+'</b><span>最大連続</span></div>'+
+    '<div><b>'+store.sessions.filter(x=>x.n>0).length+'</b><span>セッション</span></div></div>'+
+    (weak.length?'<div class="weak"><span class="wlab">弱点</span>'+weak.map(([k,v])=>
+      '<button type="button" data-weak="'+k+'">'+itemLabel(k)+' '+
+      Math.round(v.correct/v.n*100)+'%</button>').join('')+'</div>':'')+
+    (hist.length>1?'<div class="hist">'+hist.map(x=>
+      '<i style="height:'+Math.max(6,Math.round(x.correct/x.n*100))+'%" title="'+
+      x.correct+'/'+x.n+'"></i>').join('')+'</div>':'')+
+    '</div>';
+  box.querySelectorAll('[data-weak]').forEach(b=>b.addEventListener('click',()=>{
+    const ex=itemExercise(b.dataset.weak);
+    if(ex!=null) openExercise(ex,0);
+  }));
+}
 function renderHome(){
   $('homeView').classList.remove('hidden');
   $('exView').classList.add('hidden');
+  renderStats();
   const list=$('exList'); list.innerHTML='';
   EXERCISES.forEach((ex,i)=>{
     const t=exTotals(ex.id), unlocked=isUnlocked(i,0);
@@ -689,6 +856,7 @@ function renderHome(){
 }
 function openExercise(exIdx,step){
   state.exIdx=exIdx; state.step=step;
+  state.setN=0; state.setCorrect=0; /* sessionはページを開いてから閉じるまで1つ */
   $('homeView').classList.add('hidden');
   $('exView').classList.remove('hidden');
   $('exTitle').textContent=(exIdx+1)+'. '+curEx().title;
@@ -703,7 +871,7 @@ function renderSteps(){
     b.textContent=(i+1)+'. '+s.label+(unlocked?'':' 🔒');
     b.disabled=!unlocked;
     if(i===state.step) b.className='on';
-    b.addEventListener('click',()=>{state.step=i;renderSteps();newQuestion();});
+    b.addEventListener('click',()=>{state.step=i;state.setN=0;state.setCorrect=0;renderSteps();newQuestion();});
     row.appendChild(b);
   });
   $('heroStep').textContent=(state.step+1)+' / '+curEx().steps.length;
@@ -720,8 +888,9 @@ function renderBeatBars(){
 }
 function renderScore(){
   const p=progPeek(curEx().id,state.step);
-  $('heroScore').innerHTML=p.n?
-    '<b>'+Math.round(p.correct/p.n*100)+'%</b>（'+p.correct+'/'+p.n+'）・ 連続'+p.streak:'—';
+  const setTxt=store.settings.mode==='set10'?' ・ '+state.setN+'/10問':'';
+  $('heroScore').innerHTML=(p.n?
+    '<b>'+Math.round(p.correct/p.n*100)+'%</b>（'+p.correct+'/'+p.n+'）・ 連続'+p.streak:'—')+setTxt;
 }
 /* 直前と全く同じ問題（同じ音・同じパターン）の連続を避けるための署名。
    答えのラベルだけが同じ（例：上がった/下がった）場合は別問題として許容する */
@@ -738,6 +907,8 @@ function newQuestion(){
   $('prompt').textContent=state.q.prompt;
   $('feedback').className='feedback'; $('feedback').innerHTML='';
   $('nextBtn').classList.add('hidden');
+  $('summary').classList.add('hidden');
+  $('refBtn').textContent='基準音 '+NAMES[((state.q.refMidi!=null?state.q.refMidi:60)%12)];
   renderChoices(); renderAlphaPad(); renderInputLine(); renderScore(); clearKeyMarks();
   /* 自動再生：ステップに入った時・次へ進んだ時に基準音＋問題をそのまま鳴らす */
   $('playBtn').textContent='↻'; $('playLabel').textContent='もう一度';
@@ -791,7 +962,7 @@ function renderAlphaPad(){
     '<div class="alphagrid">';
   for(let pc=0;pc<12;pc++){
     const midi=(oct+1)*12+pc, sharp=!WHITE.includes(pc);
-    h+='<button type="button" data-midi="'+midi+'" class="'+(sharp?'sharp':'')+'"'+
+    h+='<button type="button" style="--pc:'+pcColor(midi)+'" data-midi="'+midi+'" class="'+(sharp?'sharp':'')+'"'+
       (whiteOnly&&sharp?' disabled':'')+'>'+NAMES[pc]+
       '<small>'+SOLFEGE[pc]+oct+'</small></button>';
   }
@@ -824,7 +995,28 @@ function record(ok){
   const p=prog(curEx().id,state.step);
   p.n++; if(ok){p.correct++;p.streak++;p.best=Math.max(p.best,p.streak);}
   else p.streak=0;
+  recordItems(state.q&&state.q.items,ok);
+  if(!state.session){
+    state.session={date:new Date().toISOString(),n:0,correct:0};
+    store.sessions.push(state.session);
+    if(store.sessions.length>200) store.sessions=store.sessions.slice(-200);
+  }
+  state.session.n++; if(ok) state.session.correct++;
+  state.setN++; if(ok) state.setCorrect++;
   save(); renderScore();
+}
+function showSummary(){
+  const el=$('summary');
+  el.classList.remove('hidden');
+  el.innerHTML='<div class="big">'+state.setCorrect+' / 10</div>'+
+    '<div>'+Math.round(state.setCorrect/10*100)+'%</div>'+
+    '<div class="row"><button type="button" id="againSetBtn" class="primary">もう10問</button>'+
+    '<button type="button" id="summaryHomeBtn">一覧</button></div>';
+  $('againSetBtn').addEventListener('click',()=>{
+    state.setN=0; state.setCorrect=0; newQuestion();
+  });
+  $('summaryHomeBtn').addEventListener('click',renderHome);
+  $('nextBtn').classList.add('hidden');
 }
 function correctText(){
   const q=state.q;
@@ -840,6 +1032,7 @@ function showFeedback(ok,extra){
     '<span class="answer">'+correctText()+'</span>'+
     (extra?'<span class="marks">'+extra+'</span>':'');
   $('nextBtn').classList.remove('hidden');
+  if(store.settings.mode==='set10'&&state.setN>=10) showSummary();
 }
 function answerChoice(choice,btn){
   if(state.answered) return;
@@ -930,6 +1123,9 @@ function applySettings(){
   $('labelSel').value=store.settings.labels;
   $('refChk').checked=!!store.settings.ref;
   $('unlockChk').checked=!!store.settings.unlockAll;
+  $('timbreSel').value=store.settings.timbre;
+  $('volRange').value=Math.round(store.settings.volume*100);
+  $('modeSel').value=store.settings.mode;
   $('themeBtn').textContent=
     document.documentElement.dataset.theme==='dark'?'ライト':'ダーク';
 }
@@ -950,6 +1146,17 @@ $('unlockChk').addEventListener('change',e=>{
   if(!$('homeView').classList.contains('hidden')) renderHome();
   else renderSteps();
 });
+$('timbreSel').addEventListener('change',e=>{
+  store.settings.timbre=e.target.value; save(); playTone(60,0,0.9,0.45);
+});
+$('volRange').addEventListener('input',e=>{
+  store.settings.volume=+e.target.value/100; save();
+  if(master) master.gain.value=store.settings.volume;
+});
+$('modeSel').addEventListener('change',e=>{
+  store.settings.mode=e.target.value; save();
+  state.setN=0; state.setCorrect=0; renderScore();
+});
 $('backBtn').addEventListener('click',renderHome);
 $('playBtn').addEventListener('click',async()=>{
   await ensureAudio();
@@ -962,7 +1169,7 @@ $('soundTestBtn').addEventListener('click',async()=>{
   if(ac.state!=='running')
     setSoundUI('ng','音 OFF');
 });
-$('refBtn').addEventListener('click',()=>playTone(60,0,1.0,0.45));
+$('refBtn').addEventListener('click',()=>playTone(state.q&&state.q.refMidi!=null?state.q.refMidi:60,0,1.0,0.45));
 $('nextBtn').addEventListener('click',newQuestion);
 $('undoNoteBtn').addEventListener('click',()=>{
   if(state.answered) return;
@@ -973,10 +1180,36 @@ $('hearInputBtn').addEventListener('click',()=>{
 });
 $('checkBtn').addEventListener('click',checkMelody);
 document.addEventListener('keydown',e=>{
-  if(e.code==='Space'&&!$('exView').classList.contains('hidden')){
+  if($('exView').classList.contains('hidden')) return;
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.code==='Space'){
     e.preventDefault();
-    if(state.answered) newQuestion();
-    else{playQuestion(state.q);$('playBtn').textContent='↻';$('playLabel').textContent='もう一度';}
+    if(state.answered&&!(store.settings.mode==='set10'&&state.setN>=10)) newQuestion();
+    else if(!state.answered){playQuestion(state.q);$('playBtn').textContent='↻';$('playLabel').textContent='もう一度';}
+    return;
+  }
+  if(e.key==='Enter'){
+    if(state.answered&&!(store.settings.mode==='set10'&&state.setN>=10)) newQuestion();
+    else if(state.q&&state.q.type==='melody') checkMelody();
+    return;
+  }
+  if(e.key==='r'||e.key==='R'){playQuestion(state.q);return;}
+  if(e.key==='Backspace'&&state.q&&state.q.type==='melody'&&!state.answered){
+    state.input.pop(); renderInputLine(); return;
+  }
+  /* 数字キーで選択肢 */
+  if(/^[1-9]$/.test(e.key)){
+    const btns=[...$('choices').children];
+    const b=btns[+e.key-1]; if(b&&!state.answered) b.click();
+    return;
+  }
+  /* アルファベットキーで音名入力（Shiftで♯） */
+  const pcMap={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+  const k=e.key.toLowerCase();
+  if(k in pcMap&&state.q&&(state.q.type==='note'||state.q.type==='melody')&&!state.answered){
+    const midi=(state.alphaOct+1)*12+pcMap[k]+(e.shiftKey?1:0);
+    const btn=document.querySelector('#alphaPad [data-midi="'+midi+'"]');
+    if(btn&&!btn.disabled) onAlphaNote(midi,btn);
   }
 });
 
@@ -984,7 +1217,7 @@ buildPiano();
 applySettings();
 renderHome();
 /* テスト・デバッグ用 */
-window.ET={state,EXERCISES,genQuestion,openExercise,newQuestion,store,ensureAudio,getAC:()=>AC};
+window.ET={state,EXERCISES,genQuestion,openExercise,newQuestion,store,ensureAudio,getAC:()=>AC,wpick,itemWeight,recordItems,renderHome};
 </script>
 </body>
 </html>
