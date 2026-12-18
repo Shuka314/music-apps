@@ -729,6 +729,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <span class="disp-group">
         <label class="chk"><input type="checkbox" id="showAccomp"> 伴奏の段</label>
         <button id="accManualBtn" title="伴奏を自分で打つモード：伴奏の段の場所をクリックして、鍵盤（またはA〜Gキー）で和音の音を足したり外したりします">✎ 伴奏を入力</button>
+        <button id="fxToggleBtn" aria-pressed="false" title="五線譜の下に運指図を表示／非表示します（初期読み込みではOFF）">運指</button>
         <span class="pop-wrap">
           <button id="dispMenuBtn" aria-haspopup="true" aria-expanded="false" title="実音名・ドレミ・運指表示・ズーム・段組みなどの表示設定">表示 ▾</button>
           <span id="dispMenu" class="pop-menu" hidden role="group" aria-label="表示設定">
@@ -1217,8 +1218,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>音色</td><td>再生・試聴の音色は「ピアノ風」「フルート風」の2つから選べます（ぶつぶつしない最小構成のシンセ音です）</td></tr>
         <tr><td>楽器と再生音の高さ</td><td>楽器を選ぶと、再生・試聴の音の高さはその楽器の実音に自動で切り替わります。オカリナとティンホイッスルは記譜より1オクターブ高く鳴る楽器なので +1オクターブ、葫芦丝と洞箫は記譜どおりです。実音名の表示も同じ基準です</td></tr>
         <tr><td>簡譜</td><td>五線譜の上の「簡譜」ボタンで、曲を中国の数字譜（簡譜）で表示するパネルが開きます。数字は筒音作プリセット／確定キーが基準で、点がオクターブ、下線が音の短さ（1本＝8分、2本＝16分）、「-」が延ばし線、休符は 0 です。編集すると表示も追随します。「テキストをコピー」で簡譜テキスト（上点＝'、下点＝,、下線＝_）をコピーできます</td></tr>
-        <tr><td>運指の表示</td><td>鍵盤の「運指」ボタンで、キー上に選択中の楽器の運指（●○◐）を表示／非表示できます（出ない音には出ません）。五線譜側の運指図は、五線譜の上の「表示」メニューの「運指表示」チェックで切り替えます</td></tr>
-        <tr><td>三連符の表示</td><td>同じ長さの三連符が3つそろうとブラケット（数字3つき）で表示され、そろわない三連符の音には1つずつ「3」の注記が付きます。3音を範囲選択して「三連符」ボタンを押すと、合計の長さに合わせて3音まとめて三連符に変換します（余った分は後ろに休符が入って総拍数は変わりません。もう一度押すと元に戻って休符も吸収されます）</td></tr>
+        <tr><td>運指の表示</td><td>鍵盤の「運指」ボタンで、キー上に選択中の楽器の運指（●○◐）を表示／非表示できます（出ない音には出ません）。五線譜側の運指図は、五線譜の上の「運指」ボタン（「表示」メニューの「運指表示」チェックでも同じ）で切り替えます。初期読み込みではOFFです</td></tr>
+        <tr><td>三連符の表示</td><td>同じ長さの三連符が3つそろうと、8分・16分・32分は連桁でつないで梁のそばに「3」だけを表示します（MuseScore風）。4分三連符や休符を含む組はブラケット（数字3つき）で表示され、そろわない三連符の音には1つずつ「3」の注記が付きます。3音を範囲選択して「三連符」ボタンを押すと、合計の長さに合わせて3音まとめて三連符に変換します（余った分は後ろに休符が入って総拍数は変わりません。もう一度押すと元に戻って休符も吸収されます）</td></tr>
         <tr><td>装飾記号</td><td>パレットの tr／モルデント／ターンで切り替え。再生でも実際に鳴ります（トリルは調の音階で上の音と交互、モルデントは主→上→主、ターンは上→主→下→主）</td></tr>
         <tr><td>フェルマータ</td><td>パレットのフェルマータボタンで音に付け外し。五線の上に記号が出て、再生ではその音が約1.7倍に延び、後ろの音もその分ずれます</td></tr>
         <tr><td>強弱記号</td><td>音を選んで編集バーの p／mp／mf／f を押すと、その音に強弱記号が付き、五線の下に表示されます。再生の音量はその音から次の強弱記号まで変わります。もう一度押すと外れます</td></tr>
@@ -1245,7 +1246,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td><kbd>Shift</kbd>+<kbd>End</kbd></td><td>選択中の音から最後までを選択</td></tr>
         <tr><td>小節選択モード</td><td>パレットの「小節選択」ボタンをONにすると、五線譜の余白クリックでその小節全体を選択できます（背景色が付きます）。<kbd>Shift</kbd>+クリックで複数小節の範囲選択。中音も範囲選択され、移調などが効きます。OFFのときは余白をクリックしても何も起きません</td></tr>
         <tr><td>音価変更</td><td>音価パレット（または数字キー）を押すと、選択中の音が必ずその長さになります。範囲選択して押すと、範囲全体が先頭の音程の1音にまとまります（タイでつながった2音を選んで2分音符、が一発でできます）。短くした分は後ろに休符が入り、長くした分は後ろの音・休符を食べて伸びます（小節線もまたげます）。後ろの音の位置はズレません</td></tr><tr><td>ドラッグで入れ替え</td><td>音符を横にドラッグすると、落とした先の音と入れ替わります（緑が相手）。Altキーを押しながらだと入れ替えではなく、その位置へ移動（挿入）します。縦ドラッグは音程変更、空白部からのドラッグは範囲選択、Escでドラッグ取消です</td></tr>
-        <tr><td>連桁（ビーム）</td><td>連続する8分・16分・32分音符は、拍のまとまりごとに連桁でつないで表示します（6/8では付点4分ごと）。休符や三連符で区切られます</td></tr>
+        <tr><td>連桁（ビーム）</td><td>連続する8分・16分・32分音符は、拍のまとまりごとに連桁でつないで表示します（6/8では付点4分ごと）。休符で区切られます。三連符は3音の組ごとに連桁でつなぎます</td></tr>
         <tr><td>1行の小節数</td><td>五線譜の上の「表示」メニューの「1行」で、1段に入れる小節数を選べます（自動＝幅に合わせて詰める／2〜8小節＝固定。弱起小節も1小節として数えます）。ズームしてもその行割りは変わりません</td></tr>
         <tr><td>編集パレット</td><td>右端のアイコン（スマホでは下部バー）を押すと、カテゴリ（音価／装飾／小節／拍子・調／反復／表情／編集）のパネルが開きます。同じアイコン・×・Escで閉じます。パネルの中身は選択状態に合わせて切り替わります（単音選択中はその音への操作、範囲選択中は範囲用の操作）。音価と装飾はどの状態でも使えます</td></tr>
         <tr><td>範囲選択中の移調</td><td>範囲の音程移動はキー操作です：<kbd>↑</kbd><kbd>↓</kbd>で半音、<kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>でオクターブ（装飾音も主音に付いて動きます）。全ての音を選択しているときは曲全体の移調になり、調号も一緒に移ります</td></tr>
@@ -3067,8 +3068,25 @@ function renderStaff() {
   const perPiece = fxWide ? (S.instrument === 'ocarina' ? 130 : 56) : 38;
   const accompShow = !!(S.accomp && S.accomp.show);
   const mws = measures.map((segs, mi) => {
-    let base = Math.min(fxWide ? 1500 : 440,
-      Math.max(170, 120 + segs.reduce((a, sg) => a + decompose(sg.t).length, 0) * perPiece));
+    /* 小節幅は「音符の個数」だけで決めない。短い音価ほど間隔は狭くてよいが、
+       装飾音・臨時記号・反復記号は実際に場所を取るので加算する。
+       （以前は付点2分音符1個の小節が最低幅170、装飾音のある小節も同じ扱いで、
+       1小節目が潰れて装飾音が重なり、長い音の小節だけ広く見えた） */
+    let pieces = 0, need = 52;
+    segs.forEach(sg => {
+      decompose(sg.t).forEach(pc => {
+        pieces++;
+        need += pc.t <= 6 ? 30 : pc.t <= 12 ? 34 : pc.t <= 24 ? 40 : pc.t <= 48 ? 46 : 54;
+      });
+      const srcN = S.notes[sg.flat];
+      if (sg.first && srcN && srcN.grace && srcN.grace.length) need += srcN.grace.length * 26 + 8;
+      if (sg.p !== null && [1, 3, 6, 8, 10].includes(((sg.p % 12) + 12) % 12)) need += 8;
+    });
+    const rpW = (S.repeats || {})[mi];
+    if (rpW === 'start' || rpW === 'both') need += 16;
+    if (rpW === 'end' || rpW === 'both') need += 16;
+    let base = Math.min(fxWide ? 1500 : 560, Math.max(185, need));
+    if (fxWide) base = Math.max(base, Math.min(1500, 120 + pieces * perPiece));
     if (accompShow && S.accomp.notes.length) {
       const accPieces = S.accomp.notes.filter(n => n.mi === mi)
         .reduce((a, n) => a + decompose(n.t).length, 0);
@@ -3142,6 +3160,20 @@ function renderStaff() {
       sheet.appendChild(head);
     }
     pageMis.forEach(mis => {
+    /* 段頭小節は音部記号＋調号＋（あれば）拍子記号の分だけ広げる。
+       そのうえで段全体を版面幅へ寄せる（MuseScore等の均等割り）。
+       最終段だけは引き伸ばし過ぎない。 */
+    {
+      const first = mis[0];
+      const fifths = Math.abs((keySigAt(first) || {}).fifths || 0);
+      mws[first] += 36 + fifths * 11 + ((sysIdx === 0 || modHasTs(first)) ? 27 : 0);
+      const rawTotal = mis.reduce((a, mi) => a + mws[mi], 0);
+      const isLastSys = sysIdx === systems.length - 1;
+      let factor = W / rawTotal;
+      /* 運指表示中は図の間隔が要るので引き伸ばさない（梁が異常に長くなる） */
+      factor = factor >= 1 ? Math.min(factor, fxWide ? 1 : (isLastSys ? 1.12 : 1.35)) : Math.max(factor, 0.82);
+      if (Math.abs(factor - 1) > 0.01) mis.forEach(mi => { mws[mi] = Math.round(mws[mi] * factor); });
+    }
     const totalW = mis.reduce((a, mi) => a + mws[mi], 0);
     const sysDiv = document.createElement('div');
     sysDiv.className = 'system'; sysDiv.style.width = totalW + 'px';
@@ -3296,7 +3328,6 @@ function renderStaff() {
           if (gy !== null && isFinite(gx)) sysGraceHits.push({ x: gx, y: gy, flat: gm.flat, gi: gm.gi });
         } catch (e) {}
       });
-      built.tuplets.forEach(tp => { try { tp.setContext(ctx).draw(); } catch (e) {} });
       (built.beams || []).forEach(bw => {
         const bm = bw.beam || bw;
         /* 選択中の音を含むビームは、梁も音符と同じ選択色にする。VexFlow の Beam は
@@ -3315,6 +3346,8 @@ function renderStaff() {
           });
         }
       });
+      built.tuplets.forEach(tp => { try { tp.setContext(ctx).draw(); } catch (e) {} });
+      (built.graceBeams || []).forEach(gb => { try { gb.setContext(ctx).draw(); } catch (e) {} });
       x += mws[mi];
     });
 
@@ -3746,7 +3779,7 @@ function annoHTML(sg) {
 }
 function buildMeasureNotes(segs, key, tsStr, ref) {
   const effRef = ref || defaultSpellRef();
-  const vfNotes = [], pieces = [], tuplets = [], graceMap = [], beams = [];
+  const vfNotes = [], pieces = [], tuplets = [], graceMap = [], beams = [], graceBeams = [];
   const accState = {};
   const pcList = []; /* vfNotes と並行：{t, tup}（三連符の組判定用） */
   const markTup = sn => { try { sn.addModifier(new VF.Annotation('3').setVerticalJustification(1), 0); } catch (e) {} };
@@ -3796,7 +3829,7 @@ function buildMeasureNotes(segs, key, tsStr, ref) {
               const gsp = spellPitch(g.p, effRef);
               const gk = gsp.letter.toLowerCase() + (gsp.acc === 1 ? '#' : gsp.acc === -1 ? 'b' : '') + '/' + gsp.octave;
               const gd = graceDurFor(g.t);
-              const gn = new VF.GraceNote({ keys: [gk], duration: gd[0], clef: 'treble', slash: true, auto_stem: true });
+              const gn = new VF.GraceNote({ keys: [gk], duration: gd[0], clef: 'treble', slash: srcNote.grace.length === 1, auto_stem: true });
               if (gd[1]) { try { VF.Dot.buildAndAttach([gn], { all: true }); } catch (e) {} }
               if (gsp.acc !== (key.accMap[gsp.letter] || 0)) {
                 try { gn.addModifier(new VF.Accidental(gsp.acc === 1 ? '#' : gsp.acc === -1 ? 'b' : 'n'), 0); } catch (e) {}
@@ -3808,6 +3841,10 @@ function buildMeasureNotes(segs, key, tsStr, ref) {
               return gn;
             });
             sn.addModifier(new VF.GraceNoteGroup(gns, false), 0);
+            /* 複数の装飾音はMuseScore風に連桁でつなぐ（斜線は単独の前打音だけ） */
+            if (gns.length >= 2 && srcNote.grace.every(g => ['8', '16', '32'].includes(graceDurFor(g.t)[0]))) {
+              try { graceBeams.push(new VF.Beam(gns, true)); } catch (e) {}
+            }
           } catch (e) {}
         }
         if (srcNote.ornament) { try { sn.addModifier(new VF.Ornament(ORN_VF[srcNote.ornament] || srcNote.ornament), 0); } catch (e) {} }
@@ -3817,7 +3854,8 @@ function buildMeasureNotes(segs, key, tsStr, ref) {
       vfNotes.push(sn);
       /* end = このピースの終わり位置（元の音符先頭からの累計 tick） */
       pieces.push({ note: sn, seg: sg, isFirst: pi === 0, end: (sg._off || 0) + cumSeg });
-      pcList.push({ t: pc.t, tup: pc.tup });
+      pcList.push({ t: pc.t, tup: pc.tup, dur: pc.dur, rest: sg.p === null,
+        sel: melSelShown(sg.flat) && !(S.graceSel && S.graceSel.flat === sg.flat), hl: inTripHl(sg.flat) });
       /* 連桁の組判定：拍グループ内に収まる8/16/32分（付点含む）の連続だけを繋ぐ */
       const grp = Math.floor(pos / beamGroupTicks);
       const inGrp = Math.floor((pos + pc.t - 1) / beamGroupTicks) === grp;
@@ -3832,16 +3870,37 @@ function buildMeasureNotes(segs, key, tsStr, ref) {
     });
   });
   flushBeam();
-  /* 三連符：3つ組はブラケット、組にならないものは各音に「3」注記（tupletPlan の仕様） */
+  /* 三連符（MuseScore風）：8分・16分・32分の3つ組は連桁でつなぎ、括弧なしで
+     梁のそば（符幹側）に「3」だけ置く。4分三連符・休符入り・音価混在は
+     括弧つき。組にならないものは各音に「3」注記（tupletPlan の仕様）。
+     再生タイミング（ticks）は一切変えない。 */
   tupletPlan(pcList).forEach(a => {
     if (a.type === 'tuplet') {
-      try { tuplets.push(new VF.Tuplet(a.idx.map(i => vfNotes[i]), { num_notes: 3, notes_occupied: 2 })); }
-      catch (e) { a.idx.forEach(i => markTup(vfNotes[i])); }
+      const notes3 = a.idx.map(i => vfNotes[i]);
+      const pcs = a.idx.map(i => pcList[i]);
+      const beamable = pcs.every(pc => !pc.rest && ['8', '16', '32'].includes(pc.dur));
+      let beamed = false;
+      if (beamable) {
+        try {
+          beams.push({ beam: new VF.Beam(notes3, true),
+            sel: pcs.some(pc => pc.sel), hl: pcs.some(pc => pc.hl) });
+          beamed = true;
+        } catch (e) {}
+      }
+      let stemDir = 1;
+      try { stemDir = notes3.find(n => !n.isRest || !n.isRest())?.getStemDirection?.() ?? 1; } catch (e) {}
+      const loc = (VF.Tuplet && VF.Tuplet.LOCATION_BOTTOM !== undefined)
+        ? (stemDir < 0 ? VF.Tuplet.LOCATION_BOTTOM : VF.Tuplet.LOCATION_TOP)
+        : (stemDir < 0 ? -1 : 1);
+      try {
+        tuplets.push(new VF.Tuplet(notes3,
+          { num_notes: 3, notes_occupied: 2, bracketed: !beamed, ratioed: false, location: loc }));
+      } catch (e) { a.idx.forEach(i => markTup(vfNotes[i])); }
     } else {
       markTup(vfNotes[a.idx[0]]);
     }
   });
-  return { vfNotes, pieces, tuplets, graceMap, beams };
+  return { vfNotes, pieces, tuplets, graceMap, beams, graceBeams };
 }
 
 
@@ -10149,7 +10208,13 @@ function syncControlsFromState() {
   $('showJp').checked = S.showJp;
   $('scaleFilter').checked = S.scaleFilter;
   if ($('showFx')) $('showFx').checked = S.showFx;
+  syncFxToggle();
   if ($('showAccomp')) $('showAccomp').checked = !!(S.accomp && S.accomp.show);
+}
+function syncFxToggle() {
+  const b = $('fxToggleBtn'); if (!b) return;
+  b.classList.toggle('on', !!S.showFx);
+  b.setAttribute('aria-pressed', S.showFx ? 'true' : 'false');
 }
 function wireEvents() {
   if ($('editCollapseBtn')) $('editCollapseBtn').addEventListener('click', e => { applyEditCollapsed(!editCollapsed, true); e.currentTarget.blur(); });
@@ -10173,7 +10238,12 @@ function wireEvents() {
   $('showSol').addEventListener('change', e => { S.showSol = e.target.checked; renderStaff(); saveLocal(); });
   $('showJp').addEventListener('change', e => { S.showJp = e.target.checked; renderStaff(); saveLocal(); });
   $('scaleFilter').addEventListener('change', e => { S.scaleFilter = e.target.checked; refreshKeyboard(); saveLocal(); });
-  if ($('showFx')) $('showFx').addEventListener('change', e => { S.showFx = e.target.checked; renderStaff(); saveLocal(); });
+  if ($('showFx')) $('showFx').addEventListener('change', e => { S.showFx = e.target.checked; syncFxToggle(); renderStaff(); saveLocal(); });
+  if ($('fxToggleBtn')) $('fxToggleBtn').addEventListener('click', e => {
+    S.showFx = !S.showFx;
+    if ($('showFx')) $('showFx').checked = S.showFx;
+    syncFxToggle(); renderStaff(); saveLocal(); e.currentTarget.blur();
+  });
   if ($('showAccomp')) $('showAccomp').addEventListener('change', e => toggleAccompStaff(e.target.checked));
   if ($('kbFxBtn')) {
     $('kbFxBtn').classList.toggle('on', kbFx);
