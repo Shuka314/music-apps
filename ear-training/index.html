@@ -334,6 +334,8 @@ function setSoundUI(state,msg){
   txt.textContent=msg;
 }
 function ensureAudio(){
+  /* ジェスチャ外で作られて resume が保留中の場合でも、後のタップで再開を試みる */
+  if(AC&&AC.state!=='running'){try{const p=AC.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
   if(audioReady) return audioReady;
   audioReady=(async()=>{
     if(!audioUnlocked) try{
@@ -663,7 +665,7 @@ function playBody(ac,q,base){
 
 /* ================= 画面 ================= */
 const $=id=>document.getElementById(id);
-const state={exIdx:0,step:0,q:null,answered:false,input:[],alphaOct:4};
+const state={exIdx:0,step:0,q:null,answered:false,input:[],alphaOct:4,lastKey:null};
 const curEx=()=>EXERCISES[state.exIdx];
 
 function renderHome(){
@@ -721,14 +723,25 @@ function renderScore(){
   $('heroScore').innerHTML=p.n?
     '<b>'+Math.round(p.correct/p.n*100)+'%</b>（'+p.correct+'/'+p.n+'）・ 連続'+p.streak:'—';
 }
+/* 直前と全く同じ問題（同じ音・同じパターン）の連続を避けるための署名。
+   答えのラベルだけが同じ（例：上がった/下がった）場合は別問題として許容する */
+function questionKey(q){
+  return JSON.stringify([q.type,q.answer,q.notes,q.chordNotes,q.chords,q.pattern]);
+}
 function newQuestion(){
-  state.q=genQuestion(curEx().id,state.step);
+  /* 無限ランダム出題：毎回その場で生成し、終わりはない */
+  let q=genQuestion(curEx().id,state.step);
+  for(let i=0;i<16&&questionKey(q)===state.lastKey;i++)
+    q=genQuestion(curEx().id,state.step);
+  state.q=q; state.lastKey=questionKey(q);
   state.answered=false; state.input=[];
   $('prompt').textContent=state.q.prompt;
   $('feedback').className='feedback'; $('feedback').innerHTML='';
   $('nextBtn').classList.add('hidden');
-  $('playBtn').textContent='▶'; $('playLabel').textContent='聞く';
   renderChoices(); renderAlphaPad(); renderInputLine(); renderScore(); clearKeyMarks();
+  /* 自動再生：ステップに入った時・次へ進んだ時に基準音＋問題をそのまま鳴らす */
+  $('playBtn').textContent='↻'; $('playLabel').textContent='もう一度';
+  playQuestion(state.q);
 }
 function renderChoices(){
   const box=$('choices'); box.innerHTML='';
