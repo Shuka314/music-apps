@@ -91,6 +91,18 @@
   .rhythmgrid i.beat{border-left:2.5px solid var(--salmon-d)}
   .choices button .rlabel{display:block;font-size:13px;color:var(--sub);margin-bottom:2px}
   /* ピアノ鍵盤 */
+  .alphapad{margin:14px 0}
+  .octrow{display:flex;gap:10px;margin-bottom:10px}
+  .octrow button{flex:1;min-height:52px;font-size:16px;font-weight:700;border-radius:12px}
+  .octrow button.on{background:var(--accent,#e8763a);color:#fff;border-color:transparent}
+  .alphagrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .alphagrid button{min-height:72px;font-size:24px;font-weight:800;border-radius:14px;position:relative}
+  .alphagrid button small{display:block;font-size:12px;font-weight:600;color:var(--sub)}
+  .alphagrid button.sharp{opacity:.92}
+  .alphagrid button:disabled{opacity:.28}
+  .alphagrid button.correct{border:2.5px solid var(--ok-line);box-shadow:0 0 0 2px var(--ok-bg)}
+  .alphagrid button.wrong{border:2.5px solid var(--ng-line)}
+  @media(min-width:640px){.alphagrid{grid-template-columns:repeat(6,1fr)}}
   .piano{position:relative;display:flex;height:170px;margin:16px 0 6px;user-select:none;
     -webkit-user-select:none;touch-action:manipulation}
   .wkey{flex:1;background:#fffef9;border:1.5px solid #b9ac93;border-top:none;border-radius:0 0 7px 7px;
@@ -186,7 +198,7 @@
         <option value="none">なし</option>
       </select>
     </label>
-    <label><input type="checkbox" id="refChk"> 基準音（ド）を先に鳴らす</label>
+    <label><input type="checkbox" id="refChk"> 基準音 C（ド）を先に鳴らす（相対音感）</label>
     <label><input type="checkbox" id="unlockChk"> 全部開く（自由練習）</label>
   </div>
 
@@ -220,6 +232,7 @@
       </div>
       <div id="inputLine" class="inputline hidden"></div>
       <div id="choices" class="choices"></div>
+      <div id="alphaPad" class="alphapad hidden"></div>
       <div id="melodyBtns" class="playrow hidden">
         <button id="undoNoteBtn" type="button">1音消す</button>
         <button id="hearInputBtn" type="button">入力を聞く</button>
@@ -232,7 +245,7 @@
         <button id="playBtn" class="playbig" type="button" aria-label="聞く">▶</button>
         <div><div class="tlabel" id="playLabel">聞く</div><div class="tsub">Spaceでも再生／次へ</div></div>
         <span class="spacer"></span>
-        <button id="refBtn" type="button">基準音（ド）</button>
+        <button id="refBtn" type="button">基準音 C</button>
         <button id="nextBtn" class="primary hidden" type="button">次の問題 →</button>
       </div>
     </div>
@@ -254,7 +267,7 @@ const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
 /* ================= 音声 ================= */
-let AC=null, master=null, audioReady=null;
+let AC=null, master=null, audioReady=null, audioUnlocked=false;
 function setSoundUI(state,msg){
   const pill=$('soundPill'), txt=$('soundText');
   if(!pill) return;
@@ -264,8 +277,8 @@ function setSoundUI(state,msg){
 function ensureAudio(){
   if(audioReady) return audioReady;
   audioReady=(async()=>{
-    try{
-      /* iPhoneのサイレントスイッチでWebAudioが消える問題への対策（iOS 17+） */
+    if(!audioUnlocked) try{
+      /* iPhoneのサイレントスイッチでWebAudioが消える問題への対策（iOS 17+）。初回だけ設定する（毎回触るとiOSで再生セッションが中断され、予約済みの音が落ちる） */
       if(navigator.audioSession) navigator.audioSession.type='playback';
     }catch(e){}
     if(!AC){
@@ -282,11 +295,12 @@ function ensureAudio(){
     if(AC.state!=='running'){
       try{ await AC.resume(); }catch(e){}
     }
-    /* iOSアンロック：無音バッファをユーザー操作の中で鳴らす */
-    try{
+    /* iOSアンロック：無音バッファをユーザー操作の中で鳴らす（初回だけ） */
+    if(!audioUnlocked) try{
       const buf=AC.createBuffer(1,1,AC.sampleRate);
       const src=AC.createBufferSource(); src.buffer=buf;
       src.connect(AC.destination); src.start(0);
+      audioUnlocked=true;
     }catch(e){}
     if(AC.state==='running') setSoundUI('ok','音：ON');
     else setSoundUI('ng','音：停止中（タップで再開）');
@@ -301,9 +315,14 @@ function audio(){ ensureAudio(); return AC; }
 ['pointerdown','touchend','keydown'].forEach(ev=>
   document.addEventListener(ev,()=>ensureAudio(),{passive:true}));
 const freq=m=>440*Math.pow(2,(m-69)/12);
-/* ピアノ風：倍音＋減衰エンベロープ */
-async function playTone(midi,when=0,dur=1.1,vel=0.5){
-  const ac=await ensureAudio(), t=ac.currentTime+0.04+when, f=freq(midi); window.__toneCount=(window.__toneCount||0)+1;
+/* ピアノ風：倍音＋減衰エンベロープ。
+   重要：音ごとに async/await しない。ensureAudio はシーケンスにつき1回だけ待ち、
+   全ての音を同じ AudioContext タイムラインへ同期的に予約する。
+   （音ごとに await すると iOS で resume/アンロック処理が割り込み、
+     2音目以降が落ちて最初の音しか鳴らないことがある） */
+function scheduleTone(ac,midi,t,dur=1.1,vel=0.5){
+  const f=freq(midi); window.__toneCount=(window.__toneCount||0)+1;
+  (window.__toneLog=window.__toneLog||[]).push({midi,t});
   vel=Math.min(0.9,vel*1.5);
   const g=ac.createGain(); g.connect(master);
   const lp=ac.createBiquadFilter(); lp.type='lowpass';
@@ -318,18 +337,30 @@ async function playTone(midi,when=0,dur=1.1,vel=0.5){
   g.gain.exponentialRampToValueAtTime(Math.max(vel*0.25,0.001),t+Math.min(dur,0.55));
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
 }
-async function playClick(when=0,accent=false){
-  const ac=await ensureAudio(), t=ac.currentTime+0.04+when;
+function scheduleClick(ac,t,accent=false){
   const o=ac.createOscillator(); o.type='sine'; o.frequency.value=accent?1560:1040;
   const g=ac.createGain();
   g.gain.setValueAtTime(accent?0.5:0.35,t);
   g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
   o.connect(g); g.connect(master); o.start(t); o.stop(t+0.12);
+  (window.__toneLog=window.__toneLog||[]).push({click:true,accent,t});
 }
-const playSeq=(notes,gap=0.42,dur=0.95,startAt=0)=>
-  notes.forEach((m,i)=>playTone(m,startAt+i*gap,dur));
-const playChord=(notes,when=0,dur=1.5,vel=0.34)=>
-  notes.forEach(m=>playTone(m,when,dur,vel));
+async function playTone(midi,when=0,dur=1.1,vel=0.5){
+  const ac=await ensureAudio();
+  scheduleTone(ac,midi,ac.currentTime+0.06+when,dur,vel);
+}
+async function playClick(when=0,accent=false){
+  const ac=await ensureAudio();
+  scheduleClick(ac,ac.currentTime+0.06+when,accent);
+}
+async function playSeq(notes,gap=0.42,dur=0.95,startAt=0){
+  const ac=await ensureAudio(), base=ac.currentTime+0.06+startAt;
+  notes.forEach((m,i)=>scheduleTone(ac,m,base+i*gap,dur));
+}
+async function playChord(notes,when=0,dur=1.5,vel=0.34){
+  const ac=await ensureAudio(), t=ac.currentTime+0.06+when;
+  notes.forEach(m=>scheduleTone(ac,m,t,dur,vel));
+}
 
 /* ================= カリキュラム ================= */
 const EXERCISES=[
@@ -382,6 +413,7 @@ let store={progress:{},settings:{labels:'solfege',ref:true,unlockAll:true}};
 try{
   const raw=localStorage.getItem(LS_KEY);
   if(raw){const p=JSON.parse(raw); if(p&&p.progress) store=p;}
+  if(store.settings.ref===undefined) store.settings.ref=true;
 }catch(e){}
 function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(store));}catch(e){}}
 function prog(exId,step){
@@ -450,7 +482,7 @@ function genQuestion(exId,step){
     const [lo,hi,whiteOnly]=ranges[step];
     let m; do{m=rand(lo,hi);}while(whiteOnly&&!isWhite(m));
     return {type:'note',answer:m,
-      prompt:'鳴った音を鍵盤でタップしてね。',
+      prompt:'鳴った音をアルファベットで答えてね。',
       explain:'正解は '+fullName(m)+'。基準音のドから数えると分かりやすいよ。'};
   }
   case 'interval':{
@@ -523,7 +555,7 @@ function genQuestion(exId,step){
       }
     }
     return {type:'melody',answer:notes,notes,gap:0.48,
-      prompt:len+'音のフレーズ。聞いて、鍵盤で同じ順にタップしてね。',
+      prompt:len+'音のフレーズ。聞いて、アルファベットで同じ順に入力してね。',
       explain:'正解は '+notes.map(fullName).join(' → ')+'。'};
   }
   case 'progression':{
@@ -551,26 +583,28 @@ function genQuestion(exId,step){
   }
   }
 }
-function playQuestion(q){
-  if(store.settings.ref&&(q.type==='note'||q.type==='melody')){
-    playTone(60,0,0.8,0.4);
-    playBody(q,0.85);
-  }else playBody(q,0);
+async function playQuestion(q){
+  const ac=await ensureAudio(), base=ac.currentTime+0.06;
+  if(store.settings.ref){
+    scheduleTone(ac,60,base,0.8,0.4);
+    playBody(ac,q,base+0.85);
+  }else playBody(ac,q,base);
 }
-function playBody(q,at){
-  if(q.chords){q.chords.forEach((c,i)=>playChord(c,at+i*0.85,1.0,0.3));}
-  else if(q.chordNotes){playChord(q.chordNotes,at,1.6);}
+function playBody(ac,q,base){
+  if(q.chords){q.chords.forEach((c,i)=>c.forEach(m=>scheduleTone(ac,m,base+i*0.85,1.0,0.3)));}
+  else if(q.chordNotes){q.chordNotes.forEach(m=>scheduleTone(ac,m,base,1.6,0.34));}
   else if(q.type==='rhythm'){
     const slot=q.slots===16?0.19:0.34;
-    q.pattern.forEach(i=>playClick(at+i*slot,i% (q.slots/4)===0));
+    q.pattern.forEach(i=>scheduleClick(ac,base+i*slot,i%(q.slots/4)===0));
   }
-  else if(q.harmonic){q.notes.forEach(m=>playTone(m,at,1.4,0.42));}
-  else if(q.notes){playSeq(q.notes,q.gap||0.45,0.95,at);}
+  else if(q.harmonic){q.notes.forEach(m=>scheduleTone(ac,m,base,1.4,0.42));}
+  else if(q.notes){q.notes.forEach((m,i)=>scheduleTone(ac,m,base+i*(q.gap||0.45),0.95));}
+  else if(q.type==='note'){scheduleTone(ac,q.answer,base,1.1);}
 }
 
 /* ================= 画面 ================= */
 const $=id=>document.getElementById(id);
-const state={exIdx:0,step:0,q:null,answered:false,input:[]};
+const state={exIdx:0,step:0,q:null,answered:false,input:[],alphaOct:4};
 const curEx=()=>EXERCISES[state.exIdx];
 
 function renderHome(){
@@ -641,11 +675,11 @@ function newQuestion(){
   $('feedback').className='feedback'; $('feedback').innerHTML='';
   $('nextBtn').classList.add('hidden');
   $('playBtn').textContent='▶'; $('playLabel').textContent='聞く';
-  renderChoices(); renderInputLine(); renderScore(); clearKeyMarks();
+  renderChoices(); renderAlphaPad(); renderInputLine(); renderScore(); clearKeyMarks();
   $('pianoHint').textContent=
-    state.q.type==='note'?'鍵盤をタップして答えてね':
-    state.q.type==='melody'?'鍵盤をタップして入力。何度でも聞き直せるよ':
-    '鍵盤は自由に鳴らして確かめられるよ';
+    (state.q.type==='note'||state.q.type==='melody')?
+      '答えはアルファベットで。下の鍵盤は音の確認用（答えにはならないよ）':
+      '鍵盤は自由に鳴らして確かめられるよ';
 }
 function renderChoices(){
   const box=$('choices'); box.innerHTML='';
@@ -675,6 +709,44 @@ function renderChoices(){
       b.addEventListener('click',()=>answerChoice(idx,b));
       box.appendChild(b);
     });
+  }
+}
+
+/* アルファベット入力（単音・メロディ用） */
+function alphaWhiteOnly(){
+  const id=curEx().id;
+  return (id==='note'&&state.step<2)||(id==='melody'&&state.step<2);
+}
+function renderAlphaPad(){
+  const pad=$('alphaPad'), q=state.q;
+  const show=q&&(q.type==='note'||q.type==='melody');
+  pad.classList.toggle('hidden',!show);
+  if(!show){pad.innerHTML='';return;}
+  const oct=state.alphaOct, whiteOnly=alphaWhiteOnly();
+  let h='<div class="octrow">'+
+    [4,5].map(o=>'<button type="button" data-oct="'+o+'" class="'+(o===oct?'on':'')+'">'+
+      (o===4?'低い方 C4〜B4':'高い方 C5〜B5')+'</button>').join('')+'</div>'+
+    '<div class="alphagrid">';
+  for(let pc=0;pc<12;pc++){
+    const midi=(oct+1)*12+pc, sharp=!WHITE.includes(pc);
+    h+='<button type="button" data-midi="'+midi+'" class="'+(sharp?'sharp':'')+'"'+
+      (whiteOnly&&sharp?' disabled':'')+'>'+NAMES[pc]+
+      '<small>'+SOLFEGE[pc]+oct+'</small></button>';
+  }
+  pad.innerHTML=h+'</div>';
+  pad.querySelectorAll('[data-oct]').forEach(b=>
+    b.addEventListener('click',()=>{state.alphaOct=+b.dataset.oct;renderAlphaPad();}));
+  pad.querySelectorAll('[data-midi]').forEach(b=>
+    b.addEventListener('click',()=>onAlphaNote(+b.dataset.midi,b)));
+}
+function onAlphaNote(midi,btn){
+  playTone(midi,0,1.0,0.45);
+  if(!state.q||state.answered) return;
+  if(state.q.type==='note') answerNote(midi,btn);
+  else if(state.q.type==='melody'){
+    if(state.input.length<state.q.answer.length+4){
+      state.input.push(midi); renderInputLine();
+    }
   }
 }
 function renderInputLine(){
@@ -709,14 +781,17 @@ function answerChoice(choice,btn){
     else if(b===btn) b.classList.add('wrong');
   });
   record(ok); showFeedback(ok);
-  if(ok) playBody(state.q,0.15);
+  if(ok)(async()=>{const ac=await ensureAudio();playBody(ac,state.q,ac.currentTime+0.21);})();
 }
-function answerNote(midi){
+function answerNote(midi,btn){
   if(state.answered) return;
   state.answered=true;
   const ok=midi===state.q.answer;
   markKey(state.q.answer,'correct');
   if(!ok) markKey(midi,'wrong');
+  const ab=document.querySelector('#alphaPad [data-midi="'+state.q.answer+'"]');
+  if(ab) ab.classList.add('correct');
+  if(!ok&&btn) btn.classList.add('wrong');
   record(ok);
   showFeedback(ok,ok?'':'選んだのは '+fullName(midi)+'。');
 }
@@ -776,14 +851,8 @@ function clearKeyMarks(){
   Object.values(keyEls).forEach(el=>el.classList.remove('correct','wrong'));
 }
 function onPianoKey(midi){
+  /* 鍵盤は音の確認用。回答はアルファベット入力で行う */
   playTone(midi,0,1.0,0.45);
-  if(!state.q||state.answered) return;
-  if(state.q.type==='note') answerNote(midi);
-  else if(state.q.type==='melody'){
-    if(state.input.length<state.q.answer.length+4){
-      state.input.push(midi); renderInputLine();
-    }
-  }
 }
 
 /* ================= 設定・イベント ================= */
