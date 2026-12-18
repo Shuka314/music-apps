@@ -1399,7 +1399,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <div class="sg-field"><label for="sgF_tempo">テンポ（BPM）</label><input type="number" id="sgF_tempo" min="20" max="300" placeholder="例：100（空欄可）"></div>
       <div class="sg-field"><label for="sgF_difficulty">難易度（1〜5、空欄可）</label><input type="number" id="sgF_difficulty" min="1" max="5"></div>
       <div class="sg-field"><label for="sgF_scoreFile">楽譜ファイル（score_app/ のファイル名）</label><input type="text" id="sgF_scoreFile" placeholder="例：RF4 Festival.json（空欄可）"></div>
-      <div class="sg-field"><label for="sgF_url">参考リンク（原曲など）</label><input type="text" id="sgF_url" placeholder="https://…（空欄可）"></div>
+      <div class="sg-field"><label for="sgF_url">楽譜・参考リンク</label><input type="text" id="sgF_url" placeholder="https://…（空欄可）"></div>
+      <div class="sg-field"><label for="sgF_originalUrl">原曲リンク</label><input type="text" id="sgF_originalUrl" placeholder="https://…（公式・非公式どちらでも、空欄可）"></div>
       <div class="sg-field sg-wide"><p class="small" style="margin:0">音域（最低音・最高音）は手入力不要です。楽譜をGitHubに保存すると、紐づいた曲リストへ自動で入ります。</p></div>
       <div class="sg-field sg-wide"><label for="sgF_memo">メモ</label><textarea id="sgF_memo" placeholder="好きな理由、耳コピの注意点など"></textarea></div>
     </div>
@@ -11186,7 +11187,8 @@ const SG_README = [
   'keyOriginal（原曲の調。楽譜画面の「原曲の調」で記録し、楽譜保存時に自動反映）,',
   'keyPerformance（演奏用に移調した調。楽譜保存時に自動反映。旧 key はこちらへ移行）,',
   'tempo（BPM・数値または null）, difficulty（難易度1〜5 または null）,',
-  'scoreFile（score_app/ 内の楽譜ファイル名 または null）, url（参考リンク）, memo（メモ）。',
+  'scoreFile（score_app/ 内の楽譜ファイル名 または null）, url（楽譜・参考リンク）,',
+  'originalUrl（原曲リンク。公式・非公式どちらでも可）, memo（メモ）。',
   'rangeLow / rangeHigh（音域）は楽譜をGitHubに保存したときに自動更新されます（手入力不要）。',
   'timeSignature / addedDate / lastPracticed は旧データ互換のため残していますが、入力は不要です。',
 ];
@@ -11225,6 +11227,7 @@ function sgNormalize(raw) {
     difficulty: num(o.difficulty),
     scoreFile: o.scoreFile ? String(o.scoreFile) : null,
     url: str(o.url),
+    originalUrl: str(o.originalUrl),
     memo: str(o.memo),
     addedDate: str(o.addedDate) || sgToday(),
     lastPracticed: str(o.lastPracticed),
@@ -11289,6 +11292,7 @@ function sgRowEl(x) {
     '<div class="sg-actions">' +
     (x.scoreFile ? '<button data-sg-act="open" data-sg-id="' + sgEsc(x.id) + '" title="score_app/' + sgEsc(x.scoreFile) + ' を新しいタブで開きます">楽譜を開く</button>' : '') +
     (x.url ? '<a href="' + sgEsc(x.url) + '" target="_blank" rel="noopener"><button type="button" class="primary" title="楽譜・参考リンクを新しいタブで開きます">楽譜・参考リンク ↗</button></a>' : '') +
+    (x.originalUrl ? '<a href="' + sgEsc(x.originalUrl) + '" target="_blank" rel="noopener"><button type="button" title="原曲を新しいタブで開きます">原曲を聴く ↗</button></a>' : '') +
     '<button data-sg-act="edit" data-sg-id="' + sgEsc(x.id) + '">編集</button>' +
     '<button data-sg-act="del" data-sg-id="' + sgEsc(x.id) + '" class="danger">削除</button>' +
     '</div>';
@@ -11460,6 +11464,7 @@ function sgOpenForm(song) {
   $('sgF_difficulty').value = x.difficulty == null ? '' : x.difficulty;
   $('sgF_scoreFile').value = x.scoreFile || '';
   $('sgF_url').value = x.url;
+  $('sgF_originalUrl').value = x.originalUrl;
   $('sgF_memo').value = x.memo;
   $('sgFormCard').style.display = '';
   $('sgF_title').focus();
@@ -11482,6 +11487,7 @@ function sgSubmitForm() {
     difficulty: $('sgF_difficulty').value,
     scoreFile: $('sgF_scoreFile').value.trim() || null,
     url: $('sgF_url').value.trim(),
+    originalUrl: $('sgF_originalUrl').value.trim(),
     memo: $('sgF_memo').value.trim(),
   }));
   sgPendingAuto = null;
