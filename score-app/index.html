@@ -258,6 +258,20 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   html[data-theme="dark"] .sg-badge[data-st="楽譜あり"]{background:#23452a;color:#bfe6c6}
   html[data-theme="dark"] .sg-badge[data-st="練習中"]{background:#5c3320;color:#f6cdb4}
   .sg-actions{display:flex;gap:6px;flex-wrap:wrap}
+  /* 出典グループ（トグルで開閉） */
+  .sg-group{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:var(--panel2);overflow:hidden}
+  .sg-group-head{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;
+    padding:10px 12px;background:transparent;border:none;border-radius:0;cursor:pointer;color:var(--ink);font-size:14px}
+  .sg-group-head:hover{background:var(--salmon-t)}
+  .sg-chev{display:inline-block;width:14px;text-align:center;color:var(--salmon-d);font-weight:700;transition:transform .15s}
+  .sg-group.open .sg-chev{transform:rotate(90deg)}
+  .sg-group-name{font-weight:700;font-size:15px}
+  .sg-group-count{font-size:12px;color:var(--sub);white-space:nowrap}
+  .sg-group-summary{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+  .sg-group-body{padding:0 12px 4px;border-top:1px solid var(--line);background:var(--panel)}
+  .sg-group:not(.open) .sg-group-body{display:none}
+  .sg-group-tools{display:flex;gap:6px;justify-content:flex-end;margin:0 0 8px}
+  .sg-group-tools button{font-size:12px;padding:3px 10px}
   .sg-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
   @media (max-width:640px){.sg-form-grid{grid-template-columns:1fr}}
   .sg-field label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
@@ -1213,7 +1227,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>スラー</td><td>音を範囲選択して範囲バーの「スラー」を押すと、その範囲にスラーが付きます（同じ範囲でもう一度押すと外れます）。譜面上のスラーはクリックで選択でき、<kbd>Delete</kbd> で外せます。再生には影響しません</td></tr>
         <tr><td>繰り返し記号</td><td>小節を選んで（または音を選んで）「|: 反復」「反復 :|」を押すと、その小節に反復記号が付きます。再生では、反復終了までの区間を2回通ります（開始記号が無ければ曲頭、または直前の反復終了の次の小節から）。反復区間が複数あっても、入れ子になっていても、それぞれ繰り返します。1番括弧／2番括弧／3番括弧の組も区間ごとに付けられます<br>1番括弧／2番括弧／3番括弧：終わりの小節を選んで反復グループの「1番」、続く小節を選んで「2番」を押すと、五線の上に括弧が付きます。1番括弧の最後の小節に「反復 :|」を付けるのが通常の書き方です。再生では1回目に1番括弧を通って反復開始へ戻り、2回目は1番括弧を飛ばして2番括弧へ進みます。3つ目のフレーズも書きたいときは、2番括弧の最後の小節にも「反復 :|」を付けて、続く小節を「3番」にすると、同じ反復開始へ2回戻って3回通ります（1回目＝1番括弧、2回目＝2番括弧、3回目＝3番括弧）。もう一度押すと外れます</td></tr>
         <tr><td>小節の区切り</td><td>音を選んで小節グループの「小節を短く」を押すと、その音の位置で小節が区切られ、前の小節が短い小節になります（休符では埋めません）。16分音符だけの小節や、曲頭の短い導入などに使えます。先頭の小節で使うと弱起小節になります。消すときは、小節線の直後の小節の先頭の音を選んで「短縮を解除」を押します</td></tr>
-        <tr><td>曲リスト（好きな曲DB）</td><td>上部の「曲リスト」タブ。好きな曲・演奏したい曲をステータス（聞きたい／耳コピ中／楽譜あり／練習中／演奏できる）つきで管理できます。データはGitHubライブラリと同じ設定で app-data の songs.json に保存され、「楽譜を開く」で紐づいた楽譜を新しいタブで開けます。songs.json は読みやすいJSONなので、GitHubのWeb画面で直接編集してもOKです。「書き出し／読み込み」でファイルとしても持ち運べます。下の「探してほしい作品（掲示板）」にゲーム・アニメの作品名を書いて保存すると、きなこが曲と楽譜リンク（ピアノ譜・フルート譜優先）を探して曲リストに追加します</td></tr>
+        <tr><td>曲リスト（好きな曲DB）</td><td>上部の「曲リスト」タブ。好きな曲・演奏したい曲をステータス（聞きたい／耳コピ中／楽譜あり／練習中／演奏できる）つきで管理できます。出典（作品）ごとにグループ化され、見出しのトグルで開閉できます（検索・絞り込み中は自動で開きます）。データはGitHubライブラリと同じ設定で app-data の songs.json に保存され、「楽譜を開く」で紐づいた楽譜を新しいタブで開けます。songs.json は読みやすいJSONなので、GitHubのWeb画面で直接編集してもOKです。「書き出し／読み込み」でファイルとしても持ち運べます。下の「探してほしい作品（掲示板）」にゲーム・アニメの作品名を書いて保存すると、きなこが曲と楽譜リンク（ピアノ譜・フルート譜優先）を探して曲リストに追加します</td></tr>
         <tr><td>音高チェック画面</td><td>上部の「楽譜／音高チェック」タブで画面を切り替えます。音声チェックでは、録音・動画ファイル（端末内だけで処理）を再生しながら音程（音名・ドレミ・Hz・セント）と直近8秒の動きを確認でき、0.5×／0.75×のスロー再生、±5秒移動、基準音（C〜B、オクターブ切替・持続）も使えます。感度スライダー（自動調整つき）は解析だけに効き、再生音量は変わりません。「選択中の音符に入れる」で、選択中の音符（休符含む）の音程を検出音に置き換えて楽譜画面に戻れます（未選択のときは曲の末尾に追加）。Space＝再生／一時停止、←→＝5秒移動（この画面では楽譜のショートカットは効きません）</td></tr>
         <tr><td>鍵盤クリック</td><td>音を1つ選んでいるときだけ、その音の音程が変わります（休符なら音符になります）。未選択時と範囲選択中は、音が鳴るだけで楽譜は変わりません。入力モード中は、押した音が次の音として入力されます</td></tr>
         <tr><td>チューナー</td><td>右レールの「鍵盤」パネル内の「チューナー（口笛）」で「聞き取り開始」を押すと、マイクで単音を聞き取り、音名・周波数・セントのずれと、五線上の位置を表示します。口笛や楽器の単音向けです（和音や歌声の混ざった音では推定がぶれることがあります）。音が小さいときは感度スライダー（自動調整つき）で増幅できます。「この音を楽譜に入れる」で、その音を曲の末尾に追加できます</td></tr>
@@ -1336,6 +1350,10 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <button id="sgFromScoreBtn" title="いま開いている楽譜の曲名・調・テンポ・音域などを入力済みにして追加します">現在の楽譜から登録</button>
     </div>
     <div class="sg-chips" id="sgChips" role="group" aria-label="ステータスで絞り込み"></div>
+    <div class="sg-group-tools">
+      <button id="sgOpenAllBtn" title="出典グループをすべて開きます">すべて開く</button>
+      <button id="sgCloseAllBtn" title="出典グループをすべて閉じます">すべて閉じる</button>
+    </div>
     <div id="sgList"></div>
     <p id="sgEmpty" class="small" style="display:none">表示できる曲がありません。</p>
     <div class="sg-toolbar" style="border-top:1px solid var(--line);padding-top:10px">
@@ -11245,6 +11263,37 @@ function sgCacheLoad() {
 }
 function sgHasToken() { const c = ghCfg(); return !!(c.owner && c.repo && c.token); }
 function sgMsg(t) { const el = $('sgStatus'); if (el) el.textContent = t; }
+/* 出典グループの開閉（localStorageに記憶。既定は開） */
+function sgGroupOpenMap() {
+  try { return JSON.parse(localStorage.getItem('scoreapp.sgGroups.v1') || '{}') || {}; } catch (e) { return {}; }
+}
+function sgSetGroupOpen(source, open) {
+  const m = sgGroupOpenMap(); m[source] = !!open;
+  try { localStorage.setItem('scoreapp.sgGroups.v1', JSON.stringify(m)); } catch (e) {}
+}
+function sgRowEl(x) {
+  const row = document.createElement('div');
+  row.className = 'sg-row';
+  const keyText = (x.keyOriginal && x.keyPerformance && x.keyOriginal !== x.keyPerformance)
+    ? '原曲 ' + x.keyOriginal + ' → 演奏 ' + x.keyPerformance
+    : (x.keyPerformance || x.keyOriginal || '');
+  const meta = [x.instruments.join('・'), keyText,
+    x.tempo ? '♩=' + x.tempo : '',
+    (x.rangeLow || x.rangeHigh) ? '音域 ' + x.rangeLow + '〜' + x.rangeHigh : '',
+    x.difficulty ? '難易度' + x.difficulty : ''].filter(Boolean).join('　');
+  row.innerHTML =
+    '<div class="sg-main"><span class="sg-title">' + sgEsc(x.title) + '</span> ' +
+    '<span class="sg-badge" data-st="' + sgEsc(x.status) + '">' + sgEsc(x.status) + '</span>' +
+    (meta ? '<div class="sg-meta">' + sgEsc(meta) + '</div>' : '') +
+    (x.memo ? '<div class="sg-meta">' + sgEsc(x.memo) + '</div>' : '') + '</div>' +
+    '<div class="sg-actions">' +
+    (x.scoreFile ? '<button data-sg-act="open" data-sg-id="' + sgEsc(x.id) + '" title="score_app/' + sgEsc(x.scoreFile) + ' を新しいタブで開きます">楽譜を開く</button>' : '') +
+    (x.url ? '<a href="' + sgEsc(x.url) + '" target="_blank" rel="noopener"><button type="button" class="primary" title="楽譜・参考リンクを新しいタブで開きます">楽譜・参考リンク ↗</button></a>' : '') +
+    '<button data-sg-act="edit" data-sg-id="' + sgEsc(x.id) + '">編集</button>' +
+    '<button data-sg-act="del" data-sg-id="' + sgEsc(x.id) + '" class="danger">削除</button>' +
+    '</div>';
+  return row;
+}
 function sgRender() {
   /* 絞り込みチップ（件数つき） */
   const chips = $('sgChips');
@@ -11266,28 +11315,43 @@ function sgRender() {
   const box = $('sgList');
   box.innerHTML = '';
   $('sgEmpty').style.display = list.length ? 'none' : '';
+  /* 出典（作品）ごとにグループ化。検索・絞り込み中は一致グループを自動で開く */
+  const filtering = !!q || sgFilter !== 'すべて';
+  const openMap = sgGroupOpenMap();
+  const groups = [];
+  const bySource = new Map();
   list.forEach(x => {
-    const row = document.createElement('div');
-    row.className = 'sg-row';
-    const keyText = (x.keyOriginal && x.keyPerformance && x.keyOriginal !== x.keyPerformance)
-      ? '原曲 ' + x.keyOriginal + ' → 演奏 ' + x.keyPerformance
-      : (x.keyPerformance || x.keyOriginal || '');
-    const meta = [x.source, x.instruments.join('・'), keyText,
-      x.tempo ? '♩=' + x.tempo : '',
-      (x.rangeLow || x.rangeHigh) ? '音域 ' + x.rangeLow + '〜' + x.rangeHigh : '',
-      x.difficulty ? '難易度' + x.difficulty : ''].filter(Boolean).join('　');
-    row.innerHTML =
-      '<div class="sg-main"><span class="sg-title">' + sgEsc(x.title) + '</span> ' +
-      '<span class="sg-badge" data-st="' + sgEsc(x.status) + '">' + sgEsc(x.status) + '</span>' +
-      (meta ? '<div class="sg-meta">' + sgEsc(meta) + '</div>' : '') +
-      (x.memo ? '<div class="sg-meta">' + sgEsc(x.memo) + '</div>' : '') + '</div>' +
-      '<div class="sg-actions">' +
-      (x.scoreFile ? '<button data-sg-act="open" data-sg-id="' + sgEsc(x.id) + '" title="score_app/' + sgEsc(x.scoreFile) + ' を新しいタブで開きます">楽譜を開く</button>' : '') +
-      (x.url ? '<a href="' + sgEsc(x.url) + '" target="_blank" rel="noopener"><button type="button" class="primary" title="楽譜・参考リンクを新しいタブで開きます">楽譜・参考リンク ↗</button></a>' : '') +
-      '<button data-sg-act="edit" data-sg-id="' + sgEsc(x.id) + '">編集</button>' +
-      '<button data-sg-act="del" data-sg-id="' + sgEsc(x.id) + '" class="danger">削除</button>' +
-      '</div>';
-    box.appendChild(row);
+    const src = x.source || '出典なし';
+    if (!bySource.has(src)) { const g = { source: src, songs: [] }; bySource.set(src, g); groups.push(g); }
+    bySource.get(src).songs.push(x);
+  });
+  groups.forEach(g => {
+    const total = sgSongs.filter(x => (x.source || '出典なし') === g.source).length;
+    const open = filtering ? true : (openMap[g.source] !== false);
+    const wrap = document.createElement('div');
+    wrap.className = 'sg-group' + (open ? ' open' : '');
+    wrap.dataset.sgGroup = g.source;
+    const counts = {};
+    g.songs.forEach(x => { counts[x.status] = (counts[x.status] || 0) + 1; });
+    const summary = SG_STATUSES.filter(st => counts[st])
+      .map(st => '<span class="sg-badge" data-st="' + sgEsc(st) + '">' + sgEsc(st) + ' ' + counts[st] + '</span>').join('');
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'sg-group-head';
+    head.dataset.sgToggle = g.source;
+    head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    head.title = open ? '閉じる' : '開く';
+    head.innerHTML = '<span class="sg-chev">▸</span>' +
+      '<span class="sg-group-name">' + sgEsc(g.source) + '</span>' +
+      '<span class="sg-group-count">' + (filtering && total !== g.songs.length
+        ? g.songs.length + ' / ' + total + '曲' : total + '曲') + '</span>' +
+      '<span class="sg-group-summary">' + summary + '</span>';
+    const body = document.createElement('div');
+    body.className = 'sg-group-body';
+    g.songs.forEach(x => body.appendChild(sgRowEl(x)));
+    wrap.appendChild(head);
+    wrap.appendChild(body);
+    box.appendChild(wrap);
   });
   /* 保存状態（HCI: 状態の可視化） */
   const st = $('sgSaveState'), saveBtn = $('sgSaveBtn');
@@ -11718,6 +11782,15 @@ function wireSongsView() {
     sgRender();
   });
   $('sgList').addEventListener('click', e => {
+    const head = e.target.closest('[data-sg-toggle]');
+    if (head) {
+      const src = head.dataset.sgToggle;
+      const wrap = head.closest('.sg-group');
+      const nowOpen = !(wrap && wrap.classList.contains('open'));
+      sgSetGroupOpen(src, nowOpen);
+      sgRender();
+      return;
+    }
     const b = e.target.closest('[data-sg-act]');
     if (!b) return;
     const x = sgSongs.find(s2 => s2.id === b.dataset.sgId);
@@ -11725,6 +11798,12 @@ function wireSongsView() {
     if (b.dataset.sgAct === 'open') sgOpenScore(x);
     else if (b.dataset.sgAct === 'edit') sgOpenForm(x);
     else if (b.dataset.sgAct === 'del') sgDeleteSong(x.id);
+  });
+  $('sgOpenAllBtn').addEventListener('click', () => {
+    sgSongs.forEach(x => sgSetGroupOpen(x.source || '出典なし', true)); sgRender();
+  });
+  $('sgCloseAllBtn').addEventListener('click', () => {
+    sgSongs.forEach(x => sgSetGroupOpen(x.source || '出典なし', false)); sgRender();
   });
   $('sgAddBtn').addEventListener('click', () => sgOpenForm(null));
   $('sgFromScoreBtn').addEventListener('click', sgPrefillFromCurrent);
