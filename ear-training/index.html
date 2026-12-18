@@ -383,47 +383,67 @@ function createAudioContext(){
   AC=ac; master=gain; audioUnlocked=false;
   return ac;
 }
-function resumeWithTimeout(ac,ms){
-  /* iOSの interrupted 状態では resume() が解決しないまま残ることがある。
-     待ち続けると再生予約自体が止まるので、短く待って見切る */
-  return Promise.race([
-    Promise.resolve().then(()=>ac.resume()).catch(()=>{}),
-    new Promise(r=>setTimeout(r,ms))
-  ]);
+function setAudioSession(){
+  try{
+    /* iPhoneのサイレントスイッチ対策（iOS 17+）。ctx生成時にだけ設定する
+       （毎回触るとiOSで再生セッションが中断され、予約済みの音が落ちる） */
+    if(navigator.audioSession) navigator.audioSession.type='playback';
+  }catch(e){}
+}
+function waitRunning(ac,ms){
+  if(ac.state==='running') return Promise.resolve(true);
+  return new Promise(resolve=>{
+    const done=ok=>{clearTimeout(timer);
+      if(ac.removeEventListener) ac.removeEventListener('statechange',onChange);
+      resolve(ok);};
+    const onChange=()=>{ if(ac.state==='running') done(true); };
+    const timer=setTimeout(()=>done(ac.state==='running'),ms);
+    if(ac.addEventListener) ac.addEventListener('statechange',onChange);
+  });
 }
 function ensureAudio(){
+  /* 同期プロローグ（重要）：生成と resume() を、呼び出し元ハンドラの
+     同期実行中に済ませる。iOS Safariは、マイクロタスクやawaitの後で
+     呼ばれた resume() をジェスチャ内と認めず、ctxが suspended のまま
+     固まって一切鳴らなくなることがある。
+     そのため resumeWithTimeout のような Promise.resolve().then 経由の
+     遅延呼び出しは使わない。既に処理中（audioReady）でも、同期の
+     resume 試行だけは毎回行う（ジェスチャ外で始まった処理に
+     相乗りして resume 機会を逃さないため）。 */
+  if(AC&&AC.state==='closed'){AC=null;master=null;audioUnlocked=false;}
+  if(!AC){ setAudioSession(); createAudioContext(); }
+  let resumeP=null;
+  if(AC.state!=='running'){
+    try{ resumeP=AC.resume(); }catch(e){}
+  }
+  /* iOSアンロック：無音バッファをユーザー操作の中で鳴らす（ctxごとに初回だけ） */
+  if(!audioUnlocked) try{
+    const buf=AC.createBuffer(1,1,AC.sampleRate);
+    const src=AC.createBufferSource(); src.buffer=buf;
+    src.connect(AC.destination); src.start(0);
+    audioUnlocked=true;
+  }catch(e){}
   if(audioReady) return audioReady;
+  const ac=AC;
   audioReady=(async()=>{
-    /* 画面を離れている間に閉じられたctxは作り直す */
-    if(AC&&AC.state==='closed'){AC=null;master=null;audioUnlocked=false;}
-    if(!AC){
-      try{
-        /* iPhoneのサイレントスイッチ対策（iOS 17+）。ctx生成時にだけ設定する
-           （毎回触るとiOSで再生セッションが中断され、予約済みの音が落ちる） */
-        if(navigator.audioSession) navigator.audioSession.type='playback';
-      }catch(e){}
-      createAudioContext();
+    /* running になるまで短く待ってから予約させる。
+       resume() のPromiseが解決しないまま残るiOSのケースでも、
+       statechange かタイムアウトで先へ進む */
+    await Promise.race([
+      resumeP?Promise.resolve(resumeP).catch(()=>{}):Promise.resolve(),
+      waitRunning(ac,700)
+    ]);
+    if(ac.state==='interrupted'&&AC===ac){
+      /* interrupted で resume が効かないctxだけ作り直す。
+         suspended はジェスチャ待ちの正常状態なので作り直さない。
+         作り直し後の resume はここでも呼ぶが、効かなかった場合は
+         次のタップの同期プロローグで必ず再試行される */
+      AC=null; master=null;
+      try{await Promise.race([ac.close(),new Promise(r=>setTimeout(r,200))]);}catch(e){}
+      setAudioSession(); createAudioContext();
+      try{ AC.resume(); }catch(e){}
+      await waitRunning(AC,700);
     }
-    if(AC.state!=='running'){
-      await resumeWithTimeout(AC,350);
-    }
-    if(AC.state!=='running'&&AC.state!=='suspended'){
-      /* interrupted 等で resume が効かないctxは捨てて作り直す。
-         suspended はジェスチャ待ちの正常状態なので作り直さない
-         （自動再生で無駄に作り直すと、かえって鳴らなくなる） */
-      const old=AC; AC=null; master=null;
-      try{await Promise.race([old.close(),new Promise(r=>setTimeout(r,200))]);}catch(e){}
-      try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
-      createAudioContext();
-      await resumeWithTimeout(AC,350);
-    }
-    /* iOSアンロック：無音バッファをユーザー操作の中で鳴らす（ctxごとに初回だけ） */
-    if(!audioUnlocked) try{
-      const buf=AC.createBuffer(1,1,AC.sampleRate);
-      const src=AC.createBufferSource(); src.buffer=buf;
-      src.connect(AC.destination); src.start(0);
-      audioUnlocked=true;
-    }catch(e){}
     setSoundUI(AC.state==='running'?'ok':'ng',AC.state==='running'?'音 ON':'音 OFF');
     return AC;
   })();
@@ -432,18 +452,24 @@ function ensureAudio(){
   return audioReady;
 }
 function audio(){ ensureAudio(); return AC; }
-/* 最初のタップ／クリックで必ずアンロック */
+/* 最初のタップ／クリックで必ずアンロック（同期プロローグがジェスチャ内で走る） */
 ['pointerdown','touchend','keydown'].forEach(ev=>
   document.addEventListener(ev,()=>ensureAudio(),{passive:true}));
-/* 画面から離れて戻った時（アプリ切替・タブ切替・画面ロック解除・bfcache復帰）に
-   iOSがctxを interrupted/suspended にしていることがあるので、復帰のたびに再開を試みる。
-   鳴らす操作（再生タップ・自動再生）でも毎回 ensureAudio を通る */
+/* 画面から離れて戻った時（アプリ切替・タブ切替・画面ロック解除・bfcache復帰）は、
+   既存ctxの再開だけ試みる。ここで新規生成・作り直しをするとジェスチャ外生成に
+   なって iOS で鳴らなくなるため、生成は必ずタップ等のジェスチャ側で行う。
+   読み込み直後の pageshow/focus でも生成しない（同じ理由）。 */
+function resumeExistingAudio(){
+  if(AC&&AC.state!=='running'&&AC.state!=='closed'){
+    try{ AC.resume(); }catch(e){}
+  }
+}
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible') ensureAudio();
+  if(document.visibilityState==='visible') resumeExistingAudio();
   else if(AC&&AC.state!=='running') setSoundUI('ng','音 OFF');
 });
-window.addEventListener('pageshow',()=>ensureAudio());
-window.addEventListener('focus',()=>ensureAudio());
+window.addEventListener('pageshow',resumeExistingAudio);
+window.addEventListener('focus',resumeExistingAudio);
 const freq=m=>440*Math.pow(2,(m-69)/12);
 /* ピアノ風：倍音＋減衰エンベロープ。
    重要：音ごとに async/await しない。ensureAudio はシーケンスにつき1回だけ待ち、
