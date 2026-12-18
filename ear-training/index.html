@@ -117,6 +117,57 @@
     .choices{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
     header.appbar h1{font-size:17px}
   }
+
+  /* ===== ChordTube風オーバーホール ===== */
+  html[data-theme="dark"]{--bg:#0e1622;--panel:#16222f;--panel2:#1d2c3d;--line:#2a3c50;
+    --btn:#1d2c3d;--btnline:#33465c;--btnhover:#26394f;--header:#0a111b}
+  body{padding-bottom:0}
+  main{max-width:960px}
+  .soundbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .soundpill{min-width:190px;justify-content:center;display:inline-flex;gap:7px;align-items:center;font-size:13px;font-weight:700;
+    border:1.5px solid var(--btnline);border-radius:999px;padding:6px 13px;background:var(--panel)}
+  .soundpill i{width:10px;height:10px;border-radius:50%;background:#c9a13b;display:block}
+  .soundpill.ok i{background:#58c472}.soundpill.ng i{background:#e05a4e}
+  #exList{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){#exList{grid-template-columns:1fr}}
+  .excard{margin-bottom:0;border-radius:16px;min-height:118px}
+  .hero{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1.5px solid var(--line);
+    border-radius:18px;padding:20px 20px 16px;margin:12px 0}
+  .hero-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+  .hero-label{font-size:12.5px;color:var(--sub);font-weight:700;letter-spacing:.08em}
+  .hero-prompt{font-size:clamp(26px,5.2vw,42px);font-weight:800;line-height:1.25;margin:6px 0 4px}
+  .hero-prompt .hl{color:var(--salmon)}
+  .hero-side{text-align:right;flex:none}
+  .hero-side .next-label{font-size:12px;color:var(--sub);font-weight:700}
+  .hero-side .next-val{font-size:21px;font-weight:800;color:var(--sub)}
+  .beatbars{display:flex;gap:6px;margin:14px 0 4px}
+  .beatbars i{flex:1;height:7px;border-radius:4px;background:var(--line);display:block}
+  .beatbars i.on{background:var(--salmon)}
+  .beatbars i.now{background:#e8763a;box-shadow:0 0 10px rgba(232,118,58,.55)}
+  .hero-meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--sub);flex-wrap:wrap}
+  .hero-meta b{color:var(--salmon-ink)}
+  .choices{gap:12px}
+  .choices button{min-height:76px;font-size:17px;font-weight:700;text-align:left;
+    border-radius:16px;padding:16px 16px 16px 20px;position:relative;overflow:hidden}
+  .choices button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--c,#e6a084)}
+  .choices button:active{transform:scale(.985)}
+  .choices button.correct{border:2.5px solid var(--ok-line);box-shadow:0 0 0 2px var(--ok-bg)}
+  .choices button.wrong{border:2.5px solid var(--ng-line)}
+  .transport{position:sticky;bottom:10px;z-index:5;display:flex;gap:10px;align-items:center;
+    background:var(--header);border:1.5px solid var(--line);border-radius:18px;
+    padding:12px 14px;margin-top:16px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  .transport .playbig{width:62px;height:62px;border-radius:50%;flex:none;font-size:24px;
+    background:#f6f1e7;color:#16222f;border:none;font-weight:800}
+  .transport .tlabel{white-space:nowrap;font-weight:800;font-size:16px;color:#f6f1e7}
+  .transport .tsub{font-size:12px;color:#c3b8a6}
+  .transport .spacer{flex:1}
+  .transport button{min-height:48px}
+  .feedback{border-radius:16px}
+  .feedback .verdict{font-size:22px}
+  .steps button{min-height:40px}
+  .piano{height:185px}
+  #exView .card{padding-bottom:118px}
+  @media(max-width:560px){.transport .tsub{display:none}.transport{gap:8px;padding:10px}.transport .playbig{width:54px;height:54px}}
 </style>
 </head>
 <body>
@@ -124,7 +175,7 @@
   <h1>音感トレーニング</h1>
   <span class="tag">耳コピのための聴音練習</span>
   <span class="spacer"></span>
-  <button id="themeBtn" type="button">ライト表示</button>
+  <span class="soundbar"><span class="soundpill" id="soundPill"><i></i><span id="soundText">音：未確認（タップで有効化）</span></span><button id="soundTestBtn" type="button">🔊 音テスト</button><button id="themeBtn" type="button">ライト表示</button></span>
 </header>
 <main>
   <div class="settings">
@@ -153,12 +204,20 @@
         <div class="score" id="scoreBox"></div>
       </div>
       <div class="steps" id="stepRow"></div>
-      <p class="stepdesc" id="stepDesc"></p>
-      <div class="playrow">
-        <button id="playBtn" class="primary big" type="button">▶ 聞く</button>
-        <button id="refBtn" type="button">基準音（ド）</button>
+      <div class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="hero-label" id="heroLabel">現在の問題</div>
+            <div class="hero-prompt" id="prompt"></div>
+          </div>
+          <div class="hero-side">
+            <div class="next-label">ステップ</div>
+            <div class="next-val" id="heroStep"></div>
+          </div>
+        </div>
+        <div class="beatbars" id="beatBars"></div>
+        <div class="hero-meta"><span id="stepDesc"></span><span id="heroScore"></span></div>
       </div>
-      <p class="prompt" id="prompt"></p>
       <div id="inputLine" class="inputline hidden"></div>
       <div id="choices" class="choices"></div>
       <div id="melodyBtns" class="playrow hidden">
@@ -167,11 +226,15 @@
         <button id="checkBtn" class="primary" type="button">答え合わせ</button>
       </div>
       <div id="feedback" class="feedback"></div>
-      <div class="playrow">
-        <button id="nextBtn" class="primary big hidden" type="button">次の問題 →</button>
-      </div>
       <div class="piano" id="piano"></div>
       <p class="pianohint" id="pianoHint"></p>
+      <div class="transport">
+        <button id="playBtn" class="playbig" type="button" aria-label="聞く">▶</button>
+        <div><div class="tlabel" id="playLabel">聞く</div><div class="tsub">Spaceでも再生／次へ</div></div>
+        <span class="spacer"></span>
+        <button id="refBtn" type="button">基準音（ド）</button>
+        <button id="nextBtn" class="primary hidden" type="button">次の問題 →</button>
+      </div>
     </div>
   </section>
   <footer>音はブラウザで合成しています。ヘッドホン推奨。</footer>
@@ -191,25 +254,61 @@ const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
 /* ================= 音声 ================= */
-let AC=null, master=null;
-function audio(){
-  if(!AC){
-    AC=new (window.AudioContext||window.webkitAudioContext)();
-    master=AC.createGain(); master.gain.value=0.9;
-    const comp=AC.createDynamicsCompressor();
-    master.connect(comp); comp.connect(AC.destination);
-  }
-  if(AC.state==='suspended') AC.resume();
-  return AC;
+let AC=null, master=null, audioReady=null;
+function setSoundUI(state,msg){
+  const pill=$('soundPill'), txt=$('soundText');
+  if(!pill) return;
+  pill.className='soundpill'+(state==='ok'?' ok':state==='ng'?' ng':'');
+  txt.textContent=msg;
 }
+function ensureAudio(){
+  if(audioReady) return audioReady;
+  audioReady=(async()=>{
+    try{
+      /* iPhoneのサイレントスイッチでWebAudioが消える問題への対策（iOS 17+） */
+      if(navigator.audioSession) navigator.audioSession.type='playback';
+    }catch(e){}
+    if(!AC){
+      AC=new (window.AudioContext||window.webkitAudioContext)();
+      master=AC.createGain(); master.gain.value=1.0;
+      const comp=AC.createDynamicsCompressor();
+      comp.threshold.value=-18; comp.ratio.value=6;
+      master.connect(comp); comp.connect(AC.destination);
+      AC.addEventListener&&AC.addEventListener('statechange',()=>{
+        if(AC.state==='running') setSoundUI('ok','音：ON');
+        else setSoundUI('ng','音：停止中（タップで再開）');
+      });
+    }
+    if(AC.state!=='running'){
+      try{ await AC.resume(); }catch(e){}
+    }
+    /* iOSアンロック：無音バッファをユーザー操作の中で鳴らす */
+    try{
+      const buf=AC.createBuffer(1,1,AC.sampleRate);
+      const src=AC.createBufferSource(); src.buffer=buf;
+      src.connect(AC.destination); src.start(0);
+    }catch(e){}
+    if(AC.state==='running') setSoundUI('ok','音：ON');
+    else setSoundUI('ng','音：停止中（タップで再開）');
+    return AC;
+  })();
+  /* 次回も resume を試せるよう、完了後はキャッシュを外す（AC自体は保持） */
+  audioReady.finally(()=>{ audioReady=null; });
+  return audioReady;
+}
+function audio(){ ensureAudio(); return AC; }
+/* 最初のタップ／クリックで必ずアンロック */
+['pointerdown','touchend','keydown'].forEach(ev=>
+  document.addEventListener(ev,()=>ensureAudio(),{passive:true}));
 const freq=m=>440*Math.pow(2,(m-69)/12);
 /* ピアノ風：倍音＋減衰エンベロープ */
-function playTone(midi,when=0,dur=1.1,vel=0.5){
-  const ac=audio(), t=ac.currentTime+when, f=freq(midi);
+async function playTone(midi,when=0,dur=1.1,vel=0.5){
+  const ac=await ensureAudio(), t=ac.currentTime+0.04+when, f=freq(midi); window.__toneCount=(window.__toneCount||0)+1;
+  vel=Math.min(0.9,vel*1.5);
   const g=ac.createGain(); g.connect(master);
   const lp=ac.createBiquadFilter(); lp.type='lowpass';
   lp.frequency.value=Math.min(6500,f*7); lp.connect(g);
-  [[1,1],[2,0.45],[3,0.18],[4,0.07]].forEach(([mult,amp])=>{
+  [[1,1],[2,0.5],[3,0.22],[4,0.09]].forEach(([mult,amp])=>{
     const o=ac.createOscillator(); o.type='sine'; o.frequency.value=f*mult;
     const og=ac.createGain(); og.gain.value=amp;
     o.connect(og); og.connect(lp); o.start(t); o.stop(t+dur+0.1);
@@ -219,8 +318,8 @@ function playTone(midi,when=0,dur=1.1,vel=0.5){
   g.gain.exponentialRampToValueAtTime(Math.max(vel*0.25,0.001),t+Math.min(dur,0.55));
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
 }
-function playClick(when=0,accent=false){
-  const ac=audio(), t=ac.currentTime+when;
+async function playClick(when=0,accent=false){
+  const ac=await ensureAudio(), t=ac.currentTime+0.04+when;
   const o=ac.createOscillator(); o.type='sine'; o.frequency.value=accent?1560:1040;
   const g=ac.createGain();
   g.gain.setValueAtTime(accent?0.5:0.35,t);
@@ -515,9 +614,22 @@ function renderSteps(){
     row.appendChild(b);
   });
   $('stepDesc').textContent=curEx().steps[state.step].desc;
+  $('heroStep').textContent=(state.step+1)+' / '+curEx().steps.length;
+  renderBeatBars();
+}
+function renderBeatBars(){
+  const bb=$('beatBars'); if(!bb) return; bb.innerHTML='';
+  const total=curEx().steps.length;
+  for(let i=0;i<total;i++){
+    const el=document.createElement('i');
+    el.className=i<state.step?'on':i===state.step?'now':'';
+    bb.appendChild(el);
+  }
 }
 function renderScore(){
   const p=progPeek(curEx().id,state.step);
+  $('heroScore').innerHTML=p.n?
+    '正答率 <b>'+Math.round(p.correct/p.n*100)+'%</b> ・ 連続 '+p.streak:'';
   $('scoreBox').innerHTML=p.n?
     '正答率 <b>'+Math.round(p.correct/p.n*100)+'%</b>（'+p.correct+'/'+p.n+'）<br>連続正解 '+p.streak+' ・ 最高 '+p.best:
     'まだ未挑戦';
@@ -528,7 +640,7 @@ function newQuestion(){
   $('prompt').textContent=state.q.prompt;
   $('feedback').className='feedback'; $('feedback').innerHTML='';
   $('nextBtn').classList.add('hidden');
-  $('playBtn').textContent='▶ 聞く';
+  $('playBtn').textContent='▶'; $('playLabel').textContent='聞く';
   renderChoices(); renderInputLine(); renderScore(); clearKeyMarks();
   $('pianoHint').textContent=
     state.q.type==='note'?'鍵盤をタップして答えてね':
@@ -540,15 +652,19 @@ function renderChoices(){
   const q=state.q;
   $('melodyBtns').classList.toggle('hidden',q.type!=='melody');
   if(q.type==='choice'){
-    q.choices.forEach(c=>{
+    const cols=['#e8763a','#5b9bd5','#58c472','#e6a084','#b48ad6','#e0c04e','#5fc4c0','#e06a8a'];
+    q.choices.forEach((c,ci)=>{
       const b=document.createElement('button');
+      b.style.setProperty('--c',cols[ci%cols.length]);
       b.textContent=c; b.dataset.choice=c;
       b.addEventListener('click',()=>answerChoice(c,b));
       box.appendChild(b);
     });
   }else if(q.type==='rhythm'){
+    const cols=['#e8763a','#5b9bd5','#58c472','#e6a084'];
     q.patterns.forEach((pat,idx)=>{
       const b=document.createElement('button');
+      b.style.setProperty('--c',cols[idx%cols.length]);
       b.dataset.choice=idx;
       let grid='<span class="rlabel">パターン '+(idx+1)+'</span><span class="rhythmgrid">';
       for(let i=0;i<q.slots;i++){
@@ -696,9 +812,16 @@ $('unlockChk').addEventListener('change',e=>{
   else renderSteps();
 });
 $('backBtn').addEventListener('click',renderHome);
-$('playBtn').addEventListener('click',()=>{
+$('playBtn').addEventListener('click',async()=>{
+  await ensureAudio();
   playQuestion(state.q);
-  $('playBtn').textContent='↻ もう一度聞く';
+  $('playBtn').textContent='↻'; $('playLabel').textContent='もう一度聞く';
+});
+$('soundTestBtn').addEventListener('click',async()=>{
+  const ac=await ensureAudio();
+  playSeq([60,64,67,72],0.22,0.7);
+  if(ac.state!=='running')
+    setSoundUI('ng','音：停止中（消音スイッチ／音量を確認）');
 });
 $('refBtn').addEventListener('click',()=>playTone(60,0,1.0,0.45));
 $('nextBtn').addEventListener('click',newQuestion);
@@ -714,7 +837,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'&&!$('exView').classList.contains('hidden')){
     e.preventDefault();
     if(state.answered) newQuestion();
-    else{playQuestion(state.q);$('playBtn').textContent='↻ もう一度聞く';}
+    else{playQuestion(state.q);$('playBtn').textContent='↻';$('playLabel').textContent='もう一度聞く';}
   }
 });
 
@@ -722,7 +845,7 @@ buildPiano();
 applySettings();
 renderHome();
 /* テスト・デバッグ用 */
-window.ET={state,EXERCISES,genQuestion,openExercise,newQuestion,store};
+window.ET={state,EXERCISES,genQuestion,openExercise,newQuestion,store,ensureAudio,getAC:()=>AC};
 </script>
 </body>
 </html>
