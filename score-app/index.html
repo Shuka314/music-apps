@@ -1079,44 +1079,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
 
   </div>
   <aside class="col-side">
-  <!-- チューナー -->
-  <details class="card" id="tunerCard">
-    <summary>チューナー（口笛）</summary>
-    <div class="row">
-      <button id="tunerBtn" title="マイクで単音を聞き取り、音の高さを推定します">聞き取り開始</button>
-      <span id="tunerMsg" class="small">口笛や楽器の単音を鳴らすと、音名と五線の位置を表示します</span>
-    </div>
-    <div class="row" style="align-items:center;gap:8px;margin-top:6px">
-      <label class="small" for="tunerSens">感度</label>
-      <input type="range" id="tunerSens" min="1" max="50" step="1" value="12" style="flex:1;min-width:90px"
-        title="マイク入力の増幅率。音が小さいときは上げてください">
-      <span id="tunerSensVal" class="small" style="min-width:3.2em">×12</span>
-      <label class="chk small"><input type="checkbox" id="tunerAuto" checked> 自動</label>
-    </div>
-    <div id="tunerBody" style="display:none">
-      <div class="row" style="align-items:center;gap:8px;margin-top:6px">
-        <span class="small">入力レベル</span>
-        <div style="flex:1;height:8px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;position:relative;overflow:hidden">
-          <div id="tunerLevel" style="position:absolute;left:0;top:0;bottom:0;width:0%;background:#4da35e"></div>
-        </div>
-        <span id="tunerState" class="small"></span>
-      </div>
-      <div class="row" style="align-items:flex-end;gap:14px;margin-top:6px">
-        <span id="tunerNote" style="font-size:34px;font-weight:800;line-height:1">—</span>
-        <span id="tunerSub" class="small"></span>
-      </div>
-      <div style="position:relative;height:14px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;margin:10px 0 2px">
-        <div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:#4da35e"></div>
-        <div id="tunerNeedle" style="position:absolute;top:1px;bottom:1px;width:4px;border-radius:2px;background:#d99a26;left:50%;transform:translateX(-50%)"></div>
-      </div>
-      <div class="row" style="justify-content:space-between"><span class="small">−50¢</span><span class="small">セント（音程のずれ）</span><span class="small">+50¢</span></div>
-      <div id="tunerStaff" style="margin-top:4px"></div>
-      <div class="row">
-        <button id="tunerInsertBtn" title="聞き取った音を、曲の末尾に音符として追加します（長さはパレットで選んでいる音価）" disabled>この音を楽譜に入れる</button>
-        <span id="tunerInst" class="small"></span>
-      </div>
-    </div>
-  </details>
 
   <!-- 分析（右列の主役として最初から開いておく） -->
   <details class="card" id="analysisCard" open>
@@ -1234,7 +1196,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>曲リスト（好きな曲DB）</td><td>上部の「曲リスト」タブ。好きな曲・演奏したい曲をステータス（聞きたい／耳コピ中／楽譜あり／練習中／演奏できる）つきで管理できます。出典（作品）ごとにグループ化され、見出しのトグルで開閉できます（検索・絞り込み中は自動で開きます）。データはGitHubライブラリと同じ設定で app-data の songs.json に保存され、「楽譜を開く」で紐づいた楽譜を新しいタブで開けます。songs.json は読みやすいJSONなので、GitHubのWeb画面で直接編集してもOKです。「書き出し／読み込み」でファイルとしても持ち運べます。下の「探してほしい作品（掲示板）」にゲーム・アニメの作品名を書いて保存すると、きなこが曲と楽譜リンク（ピアノ譜・フルート譜優先）を探して曲リストに追加します</td></tr>
         <tr><td>音高チェック画面</td><td>上部の「楽譜／音高チェック」タブで画面を切り替えます。音声チェックでは、録音・動画ファイル（端末内だけで処理）を再生しながら音程（音名・ドレミ・Hz・セント）と直近8秒の動きを確認でき、0.5×／0.75×のスロー再生、±5秒移動、基準音（C〜B、オクターブ切替・持続）も使えます。感度スライダー（自動調整つき）は解析だけに効き、再生音量は変わりません。「選択中の音符に入れる」で、選択中の音符（休符含む）の音程を検出音に置き換えて楽譜画面に戻れます（未選択のときは曲の末尾に追加）。Space＝再生／一時停止、←→＝5秒移動（この画面では楽譜のショートカットは効きません）</td></tr>
         <tr><td>鍵盤クリック</td><td>音を1つ選んでいるときだけ、その音の音程が変わります（休符なら音符になります）。未選択時と範囲選択中は、音が鳴るだけで楽譜は変わりません。入力モード中は、押した音が次の音として入力されます</td></tr>
-        <tr><td>チューナー</td><td>右レールの「鍵盤」パネル内の「チューナー（口笛）」で「聞き取り開始」を押すと、マイクで単音を聞き取り、音名・周波数・セントのずれと、五線上の位置を表示します。口笛や楽器の単音向けです（和音や歌声の混ざった音では推定がぶれることがあります）。音が小さいときは感度スライダー（自動調整つき）で増幅できます。「この音を楽譜に入れる」で、その音を曲の末尾に追加できます</td></tr>
+        <tr><td>チューナー</td><td>「音高チェック」タブの「チューナー」で「聞き取り開始」を押すと、マイクで単音を聞き取り、音名・周波数・セントのずれと、五線上の位置を表示します。楽器や声の単音向けです（和音や伴奏の混ざった音では推定がぶれることがあります）。音が小さいときは感度スライダー（自動調整つき）で増幅できます。「選択中の音符に入れる」で選択中の音符（休符含む）の音程を置き換えて楽譜画面に戻れます（未選択のときは曲の末尾に追加）</td></tr>
         <tr><td>原曲の調・曲名・テンポ表示</td><td>譜面の上（紙の中）に曲名が大きく、原曲の調が小さく表示され、最初の段の左上にテンポ（♩=）が出ます（途中のテンポ変更もその位置に小さく出ます）。印刷／PDFにもそのまま出ます。原曲の調は五線譜カードの「原曲の調」チップで記録でき、移調しても変わりません。楽譜をGitHubに保存すると曲リストへ自動反映されます</td></tr>
         <tr><td>ページ分け</td><td>五線譜の上の「表示」メニューの「1ページ」で、シート1枚に入れる段数を選べます（自動＝全部を1枚／2〜10段＝段数ごとに次のシートへ）。印刷するとシートがそのままページになります</td></tr>
         <tr><td><kbd>.</kbd></td><td>付点のオン／オフ</td></tr>
@@ -1316,6 +1278,43 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <span id="acState" class="small"></span>
     </div>
   </div>
+  <section class="card" id="tunerCard" aria-label="チューナー">
+    <h2>チューナー</h2>
+    <div class="row">
+      <button id="tunerBtn" aria-pressed="false" title="マイクで単音を聞き取り、音の高さを推定します">聞き取り開始</button>
+      <span id="tunerMsg" class="small">楽器や声で単音を鳴らすと、音名と五線の位置を表示します</span>
+    </div>
+    <div class="row" style="align-items:center;gap:8px;margin-top:6px">
+      <label class="small" for="tunerSens">感度</label>
+      <input type="range" id="tunerSens" min="1" max="50" step="1" value="12" style="flex:1;min-width:90px"
+        title="マイク入力の増幅率。音が小さいときは上げてください">
+      <span id="tunerSensVal" class="small" style="min-width:3.2em">×12</span>
+      <label class="chk small"><input type="checkbox" id="tunerAuto" checked> 自動</label>
+    </div>
+    <div id="tunerBody" style="display:none">
+      <div class="row" style="align-items:center;gap:8px;margin-top:6px">
+        <span class="small">入力レベル</span>
+        <div style="flex:1;height:8px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;position:relative;overflow:hidden">
+          <div id="tunerLevel" style="position:absolute;left:0;top:0;bottom:0;width:0%;background:#4da35e"></div>
+        </div>
+        <span id="tunerState" class="small"></span>
+      </div>
+      <div class="row" style="align-items:flex-end;gap:14px;margin-top:6px">
+        <span id="tunerNote" style="font-size:34px;font-weight:800;line-height:1">—</span>
+        <span id="tunerSub" class="small"></span>
+      </div>
+      <div style="position:relative;height:14px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;margin:10px 0 2px">
+        <div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:#4da35e"></div>
+        <div id="tunerNeedle" style="position:absolute;top:1px;bottom:1px;width:4px;border-radius:2px;background:#d99a26;left:50%;transform:translateX(-50%)"></div>
+      </div>
+      <div class="row" style="justify-content:space-between"><span class="small">−50¢</span><span class="small">セント（音程のずれ）</span><span class="small">+50¢</span></div>
+      <div id="tunerStaff" style="margin-top:4px"></div>
+      <div class="row">
+        <button id="tunerInsertBtn" title="聞き取った音を、選択中の音符（休符含む）に入れます。未選択のときは曲の末尾に追加します" disabled>この音を楽譜に入れる</button>
+        <span id="tunerInst" class="small"></span>
+      </div>
+    </div>
+  </section>
   <div class="card">
     <h2>基準音</h2>
     <div class="row">
@@ -1828,8 +1827,6 @@ function initPaletteRail() {
       const kbCard = $('kbCard'); if (kbCard) home.appendChild(kbCard);
       const sp = $('kbSpacer'); if (sp) home.appendChild(sp);
       sec.appendChild(home);
-      const tuner = $('tunerCard');
-      if (tuner) { tuner.open = true; sec.appendChild(tuner); }
     }
     if (cat.id === 'ana') {
       const ana = $('analysisCard');
@@ -6279,7 +6276,7 @@ function unsplitMeasure() {
   setStatus('この位置に小節線はありません');
 }
 
-/* ================= チューナー（口笛・単音の推定） =================
+/* ================= チューナー（単音の推定） =================
    マイク入力を自己相関で解析し、単音の基本周波数を推定する。
    直近数フレームの中央値で平滑化し、音名・セントのずれ・五線の位置を表示する */
 let tuner = null;        /* {ctx, stream, gain, an, buf, raf, hist, lastAt} */
@@ -6308,6 +6305,7 @@ function setTunerSens(v, fromAuto) {
   tunerSens = Math.max(1, Math.min(50, v));
   if (tuner && tuner.gain) tuner.gain.gain.value = tunerSens;
   syncTunerSensUI();
+  if (typeof acSyncSensUI === 'function') acSyncSensUI();
   if (!fromAuto) saveTunerPrefs();
 }
 /* 自己相関による基本周波数推定。
@@ -6386,6 +6384,8 @@ async function toggleTuner() {
     tuner = { ctx, stream, gain, an, buf: new Float32Array(an.fftSize), hist: [], lastAt: 0, quietFrames: 0 };
     syncTunerSensUI();
     $('tunerBtn').textContent = '停止';
+    $('tunerBtn').setAttribute('aria-pressed', 'true');
+    $('tunerBtn').classList.add('on');
   syncTunerSensUI();
   { const sl = $('tunerSens'); if (sl) sl.addEventListener('input', () => {
       tunerAuto = false;   /* 手で動かしたら自動は切る */
@@ -6395,7 +6395,7 @@ async function toggleTuner() {
       tunerAuto = au.checked; saveTunerPrefs(); syncTunerSensUI();
     }); }
     $('tunerBody').style.display = '';
-    $('tunerMsg').textContent = '聞き取り中…口笛を鳴らしてください';
+    $('tunerMsg').textContent = '聞き取り中…楽器や声で単音を鳴らしてください';
     tunerLoop();
   } catch (e) {
     const msg = (e && e.name === 'NotAllowedError')
@@ -6416,7 +6416,9 @@ function stopTuner() {
   if (tuner.ctx.close) tuner.ctx.close();
   tuner = null;
   $('tunerBtn').textContent = '聞き取り開始';
-  $('tunerMsg').textContent = '口笛や楽器の単音を鳴らすと、音名と五線の位置を表示します';
+  $('tunerBtn').setAttribute('aria-pressed', 'false');
+  $('tunerBtn').classList.remove('on');
+  $('tunerMsg').textContent = '楽器や声で単音を鳴らすと、音名と五線の位置を表示します';
 }
 function tunerLoop() {
   if (!tuner) return;
@@ -6486,7 +6488,7 @@ function updateTunerDisplay(freq) {
       ? 'いまの楽器（' + INST_META[S.instrument].name + '）で出せる音です'
       : 'いまの楽器（' + INST_META[S.instrument].name + '）では出ない音です';
   }
-  $('tunerInsertBtn').disabled = false;
+  updateTunerInsertBtn();
 }
 /* 推定した音の五線上の位置（ト音記号、臨時記号と加線つき） */
 function tunerStaffSVG(midi) {
@@ -6520,14 +6522,34 @@ function tunerStaffSVG(midi) {
   else out += '<line x1="' + (cx - 7) + '" y1="' + yNote + '" x2="' + (cx - 7) + '" y2="' + (yNote + 38) + '" stroke="currentColor" stroke-width="1.6"/>';
   return out + '</svg>';
 }
+function updateTunerInsertBtn() {
+  const b = $('tunerInsertBtn');
+  if (!b) return;
+  b.disabled = (tunerMidi === null || tunerMidi === undefined);
+  const range = S.sel >= 0 && S.selTo !== null && S.selTo !== undefined && S.selTo !== S.sel;
+  b.textContent = (S.sel >= 0 && S.notes[S.sel])
+    ? (range ? '選択範囲の先頭の音符に入れる' : '選択中の音符に入れる')
+    : 'この音を曲の末尾に入れる';
+}
 function tunerInsert() {
   if (tunerMidi === null || tunerMidi === undefined) return;
+  const name = nameOf(tunerMidi).replace('#', '♯').replace('b', '♭');
   pushUndo();
-  S.notes.push({ p: tunerMidi, t: inputTicks() });
-  S.sel = S.notes.length - 1;
-  S.selTo = null; S.graceSel = null; S.tieSel = null;
-  renderAll();
-  setStatus('チューナーの音 ' + nameOf(tunerMidi).replace('#', '♯').replace('b', '♭') + ' を末尾に追加しました');
+  if (S.sel >= 0 && S.notes[S.sel]) {
+    /* 選択中の音符（休符含む）の音程だけを置き換える（長さ・表情はそのまま） */
+    S.notes[S.sel].p = tunerMidi;
+    S.selTo = null; S.graceSel = null; S.tieSel = null; S.slurSel = null; S.mSel = null;
+    setView('score');
+    renderAll();
+    setStatus('チューナーの音 ' + name + ' を選択中の音符に入れました');
+  } else {
+    S.notes.push({ p: tunerMidi, t: inputTicks() });
+    S.sel = S.notes.length - 1;
+    S.selTo = null; S.graceSel = null; S.tieSel = null; S.slurSel = null; S.mSel = null;
+    setView('score');
+    renderAll();
+    setStatus('チューナーの音 ' + name + ' を曲の末尾に追加しました（音符を選択しておくと、その音符に入ります）');
+  }
 }
 
 /* ================= 移調・音域 ================= */
@@ -10880,9 +10902,8 @@ function setView(v) {
   const from = curView;
   if (v !== 'score') {
     if (typeof stopPlayback === 'function' && play) stopPlayback();
-    if (tuner) stopTuner();
   }
-  if (from === 'audio' && v !== 'audio') { acPause(); acStopRef(); acStopLoop(); }
+  if (from === 'audio' && v !== 'audio') { acPause(); acStopRef(); acStopLoop(); if (tuner) stopTuner(); }
   curView = v;
   document.querySelectorAll('.score-view').forEach(el => { el.style.display = (v === 'score') ? '' : 'none'; });
   document.body.classList.toggle('pal-rail', v === 'score');
@@ -10896,7 +10917,7 @@ function setView(v) {
     const b = $(id);
     if (b) { b.classList.toggle('on', v === name); b.setAttribute('aria-selected', v === name ? 'true' : 'false'); }
   });
-  if (v === 'audio') { acSyncSensUI(); acUpdateInsertBtn(); acStartLoop(); }
+  if (v === 'audio') { acSyncSensUI(); syncTunerSensUI(); acUpdateInsertBtn(); updateTunerInsertBtn(); acStartLoop(); }
   else if (v === 'songs') { sgEnsureLoaded(); if (typeof rqEnsureLoaded === 'function') rqEnsureLoaded(); }
   else { renderStaff(); }
 }
