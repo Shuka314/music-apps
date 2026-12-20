@@ -227,11 +227,39 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   header.appbar .lab{color:#eec9b4}
   header.appbar .small{color:#c8cfd8}
   #themeBtn{background:var(--salmon);border-color:var(--salmon-d);color:#22303f;font-weight:700}
-  /* 画面切り替えタブ（楽譜／音高チェック） */
-  .view-tabs{display:inline-flex;gap:0;border:1px solid var(--salmon-d);border-radius:9px;overflow:hidden}
-  .view-tabs button{border:none;border-radius:0;background:transparent;color:#f6f1e7;font-weight:700;padding:7px 16px}
-  .view-tabs button.on{background:var(--salmon);color:#22303f}
-  .view-tabs button:not(.on):hover{background:rgba(230,160,132,.25)}
+  /* 画面切り替えタブ（楽譜／音高チェック／曲リスト）
+     Expanding Label型（2026-12-21）：クリーム色のピル型バーで、選択中だけ
+     サーモンのピルに広がってアイコン＋ラベル、他はアイコンのみ。縫い目なし */
+  .view-tabs{display:inline-flex;align-items:center;gap:3px;padding:4px;border-radius:999px;max-width:100%;
+    background:linear-gradient(180deg,#f7efdd 0%,#f0e4cb 100%);
+    box-shadow:0 3px 10px rgba(10,14,28,.35),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 4px rgba(120,90,40,.18)}
+  .view-tabs button{border:none;background:transparent;color:#2e3a5c;font-weight:700;font-size:13.5px;
+    letter-spacing:.03em;height:38px;min-width:46px;padding:0 12px;border-radius:999px;
+    display:inline-flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;
+    transition:background-color .3s ease,color .25s ease,box-shadow .3s ease,
+      padding .45s cubic-bezier(.34,1.56,.64,1),transform .45s cubic-bezier(.34,1.56,.64,1)}
+  .view-tabs button svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round;transition:transform .45s cubic-bezier(.34,1.8,.64,1)}
+  .view-tabs .view-tab-label{display:inline-block;white-space:nowrap;overflow:hidden;
+    max-width:0;opacity:0;margin-left:0;transform:translateX(-4px);
+    transition:max-width .45s cubic-bezier(.34,1.4,.64,1),opacity .22s ease,
+      margin-left .45s cubic-bezier(.34,1.4,.64,1),transform .35s cubic-bezier(.34,1.56,.64,1)}
+  .view-tabs button.on{background:linear-gradient(180deg,#e2604a 0%,#d94f3d 60%,#cf4634 100%);color:#fff7ea;
+    padding:0 17px;box-shadow:0 5px 12px rgba(160,50,35,.45),inset 0 1px 0 rgba(255,255,255,.45),
+      inset 0 -2px 3px rgba(120,30,20,.35)}
+  .view-tabs button.on .view-tab-label{max-width:7em;opacity:1;margin-left:7px;transform:translateX(0);
+    transition-delay:0s,.10s,0s,.05s}
+  .view-tabs button.on svg{transform:scale(1.08)}
+  .view-tabs button:not(.on):hover{background:rgba(46,58,92,.10)}
+  .view-tabs button:active{transform:scale(.94)}
+  .view-tabs button:focus-visible{outline:3px solid #e8b64c;outline-offset:2px}
+  @media (max-width:480px){
+    .view-tabs button{height:36px;min-width:42px;padding:0 10px;font-size:13px}
+    .view-tabs button.on{padding:0 14px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .view-tabs button,.view-tabs button svg,.view-tabs .view-tab-label{transition-duration:.01ms}
+  }
   /* 曲リスト画面（好きな曲DB） */
   #songsScreen{max-width:980px}
   .sg-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
@@ -637,9 +665,9 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
 <header class="appbar">
   <h1>楽譜づくり</h1>
   <span class="view-tabs" role="tablist" aria-label="画面切り替え">
-    <button id="viewScoreBtn" class="on" role="tab" aria-selected="true" title="楽譜制作の画面">楽譜</button>
-    <button id="viewAudioBtn" role="tab" aria-selected="false" title="録音・音声ファイルのピッチ確認画面">音高チェック</button>
-    <button id="viewSongsBtn" role="tab" aria-selected="false" title="好きな曲・演奏したい曲のリスト（曲DB）">曲リスト</button>
+    <button id="viewScoreBtn" class="on" role="tab" aria-selected="true" aria-controls="scoreMain" aria-label="楽譜" tabindex="0" title="楽譜制作の画面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg><span class="view-tab-label">楽譜</span></button>
+    <button id="viewAudioBtn" role="tab" aria-selected="false" aria-controls="audioScreen" aria-label="音高チェック" tabindex="-1" title="録音・音声ファイルのピッチ確認画面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 3.5 12 3-9 1.8 3H21"/></svg><span class="view-tab-label">音高チェック</span></button>
+    <button id="viewSongsBtn" role="tab" aria-selected="false" aria-controls="songsScreen" aria-label="曲リスト" tabindex="-1" title="好きな曲・演奏したい曲のリスト（曲DB）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6H20M8.5 12H20M8.5 18H20"/><circle cx="4.6" cy="6" r="1.15" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="4.6" cy="18" r="1.15" fill="currentColor" stroke="none"/></svg><span class="view-tab-label">曲リスト</span></button>
   </span>
   <span class="tb-sep"></span>
   <span class="tb-group">
@@ -10915,12 +10943,30 @@ function setView(v) {
   if (ss) ss.style.display = (v === 'songs') ? '' : 'none';
   [['viewScoreBtn', 'score'], ['viewAudioBtn', 'audio'], ['viewSongsBtn', 'songs']].forEach(([id, name]) => {
     const b = $(id);
-    if (b) { b.classList.toggle('on', v === name); b.setAttribute('aria-selected', v === name ? 'true' : 'false'); }
+    if (b) { b.classList.toggle('on', v === name); b.setAttribute('aria-selected', v === name ? 'true' : 'false'); b.tabIndex = (v === name) ? 0 : -1; }
   });
   if (v === 'audio') { acSyncSensUI(); syncTunerSensUI(); acUpdateInsertBtn(); updateTunerInsertBtn(); acStartLoop(); }
   else if (v === 'songs') { sgEnsureLoaded(); if (typeof rqEnsureLoaded === 'function') rqEnsureLoaded(); }
   else { renderStaff(); }
 }
+/* 画面タブのキーボード操作：←→で移動して切り替え、Home/Endで両端へ */
+(function () {
+  const list = document.querySelector('.view-tabs'); if (!list) return;
+  const order = [['viewScoreBtn', 'score'], ['viewAudioBtn', 'audio'], ['viewSongsBtn', 'songs']];
+  list.addEventListener('keydown', e => {
+    const idx = order.findIndex(([id]) => id === document.activeElement.id);
+    if (idx < 0) return;
+    let n = null;
+    if (e.key === 'ArrowRight') n = (idx + 1) % order.length;
+    else if (e.key === 'ArrowLeft') n = (idx + order.length - 1) % order.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = order.length - 1;
+    if (n === null) return;
+    e.preventDefault();
+    setView(order[n][1]);
+    $(order[n][0]).focus();
+  });
+})();
 const AC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const AC_DOREMI = ['ド', 'ド#', 'レ', 'レ#', 'ミ', 'ファ', 'ファ#', 'ソ', 'ソ#', 'ラ', 'ラ#', 'シ'];
 let acEngine = null;          /* 'buffer' | 'element' */
