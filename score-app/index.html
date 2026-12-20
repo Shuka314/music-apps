@@ -121,8 +121,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   #palPanel #kb .wk{height:112px}
   #palPanel #kb .bk{height:68px;border-radius:0 0 4px 4px}
   body[data-pal-cat="kb"] #palCtxNote,body[data-pal-cat="ana"] #palCtxNote,body[data-pal-cat="save"] #palCtxNote,
-  body[data-pal-cat="kb"] .pal-foot,body[data-pal-cat="ana"] .pal-foot,body[data-pal-cat="save"] .pal-foot{display:none}
-  .pal-foot{margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--sub);line-height:1.7}
   #contextHint{height:auto;white-space:normal;margin:0 0 12px;padding:8px 10px}
   /* 旧パレット置き場（中身はパネルへ移動済み）は畳む */
   #notePalette,#contextRow{display:none!important}
@@ -563,11 +561,14 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   .pal-key-types{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
   .pal-key-type{border:1px solid var(--line);border-radius:999px;padding:2px 9px;cursor:pointer;background:var(--panel);color:var(--ink);font-size:11.5px}
   .pal-key-type.on{border-color:var(--salmon-d);background:var(--salmon);color:#22303f;font-weight:700}
-  .pal-key-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-  .pal-key-cell{min-height:54px}.pal-key-cell svg{display:block;max-width:100%;height:26px;width:auto;flex:none}
-  .pal-key-cell{border:1px solid var(--line);border-radius:8px;padding:4px 2px;cursor:pointer;background:var(--panel);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;line-height:1.2}
+  .pal-key-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pal-key-cell{border:1px solid var(--line);border-radius:8px;padding:8px 4px;cursor:pointer;background:var(--panel);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;font-size:12px;line-height:1.25;min-height:72px;min-width:0;overflow:hidden}
+  .pal-key-dia{display:flex;align-items:center;justify-content:center;width:100%;height:32px;flex:none;overflow:hidden}
+  .pal-key-dia svg{display:block;max-width:100%;max-height:32px;width:auto;height:auto;flex:none}
+  .pal-key-label{display:block;height:16px;line-height:16px;white-space:nowrap;text-align:center}
   .pal-key-cell:hover{border-color:var(--accent)}
-  .pal-key-cell.sel{border-color:var(--salmon-d);background:var(--salmon);color:#22303f;font-weight:700}
+  .pal-key-cell:focus-visible{outline:2px solid var(--salmon-d);outline-offset:2px}
+  .pal-key-cell.sel{border:2px solid var(--salmon-d);padding:7px 3px;background:var(--salmon);color:#22303f;font-weight:700;box-shadow:inset 0 0 0 1px var(--panel)}
   .pal-key-cur{font-size:11.5px;color:var(--sub);margin:2px 0 6px}
   #accManualBar{display:none;margin-top:8px;padding:7px 10px;border:1px solid var(--salmon-d);border-radius:9px;background:var(--salmon-t);font-size:13px;color:var(--ink);align-items:center;gap:10px;flex-wrap:wrap}
   #accManualBar.on{display:flex}
@@ -694,7 +695,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   :focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
   @media (hover:hover){ button:hover:not(:disabled){background:var(--btnhover)} }
   /* 選択中: 色+太さ+内側下線（グレースケールでも分かる） */
-  button.on,.sg-chip.on,.pal-key-type.on,.ks-chip.sel,.cand.sel{
+  button.on,.sg-chip.on,.pal-key-type.on,.ks-chip.sel,.cand.sel,.pal-key-cell.sel{
     box-shadow:inset 0 -3px 0 var(--salmon-d);font-weight:700}
   select,input[type=text],input[type=number],input[type=password]{
     min-height:40px;padding:0 var(--s2);border-radius:var(--r-btn);font-size:var(--fs-body)}
@@ -760,7 +761,9 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   #palPanel .ornbtn{min-width:44px}
   #palPanel .hint{font-size:var(--fs-cap);border-radius:var(--r-btn);padding:var(--s2) var(--s3);line-height:1.6}
   #palPanel .card{border-radius:var(--r-card);padding:var(--s3);margin-bottom:var(--s3);box-shadow:none}
-  .pal-foot{margin-top:var(--s4);padding-top:var(--s3);font-size:var(--fs-cap);line-height:1.6}
+  #palPanel .pal-key-cell{height:auto;min-height:72px;padding:8px 4px}
+  #palPanel .pal-key-cell.sel{padding:7px 3px}
+  #palPanel .pal-key-cell.sel:hover{background:var(--salmon)}
   /* ポップオーバー: 浮遊物だけ影3、半径12、内側8 */
   .pop-menu{top:calc(100% + var(--s2));min-width:256px;border-radius:var(--r-card);
     padding:var(--s3);box-shadow:var(--shadow-3);background:var(--surface-3)}
@@ -2054,10 +2057,6 @@ function initPaletteRail() {
   /* 下部カードはすべてパネルへ移したので、空になった下段レイアウトは撤去する */
   const layout = document.querySelector('.layout');
   if (layout) layout.remove();
-  const foot = document.createElement('div');
-  foot.className = 'pal-foot';
-  foot.textContent = 'アイコンでカテゴリを切り替え。同じアイコン・×・Escで閉じます。選択状態（単音／範囲）に合わせて中身が切り替わります。';
-  panel.appendChild(foot);
   document.body.appendChild(panel);
   document.body.appendChild(rail);
   document.body.classList.add('pal-rail');
@@ -7292,7 +7291,8 @@ function buildPalKeyPicker() {
     b.className = 'pal-key-cell' + (S.scaleChoice && S.scaleChoice.tonic === tonic && S.scaleChoice.type === palKeyType ? ' sel' : '');
     b.dataset.tonic = String(tonic); b.dataset.type = palKeyType;
     b.title = keyNameDual(tonic, sc.name) + '（' + (!f ? '調号なし' : (f > 0 ? '♯' + f + 'つ' : '♭' + (-f) + 'つ')) + '）として確定';
-    b.innerHTML = keySigSVG(f) + '<span>' + irohaNameOf(PC_JP[tonic]) + '（' + PC_JP[tonic] + '）</span>';
+    b.setAttribute('aria-pressed', b.classList.contains('sel') ? 'true' : 'false');
+    b.innerHTML = '<span class="pal-key-dia">' + keySigSVG(f) + '</span><span class="pal-key-label">' + irohaNameOf(PC_JP[tonic]) + '（' + PC_JP[tonic] + '）</span>';
     b.addEventListener('click', () => {
       S.keyTonic = tonic;
       S.scaleChoice = { tonic, type: palKeyType };
