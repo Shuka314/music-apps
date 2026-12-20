@@ -659,6 +659,188 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
     .anno.anno-sel{background:none!important;box-shadow:none!important}
     #staffWrap svg path,#staffWrap svg rect{fill:#000!important;stroke:#000!important}
   }
+
+  /* ===== UI再設計 2026-12-21（ui-design-principles準拠）=====
+     計画: 色=紺クローム/クリーム譜面/サーモンは操作だけ。
+     文字=12/13/14/16/20の5段・太さ400/600/700。配置=左端1本線・8px格子。
+     アイコン=線SVG 2px・固定スロット。動き=150/250ms標準イージング。
+     原則: (1)譜面が主役でクロームは引く (2)選択は色+太さ/下線 (3)半径は階層で決める */
+  :root{
+    --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+    --r-chip:4px;--r-btn:8px;--r-card:12px;--r-sheet:16px;--r-pill:999px;
+    --fs-cap:12px;--fs-sm:13px;--fs-body:14px;--fs-lg:16px;--fs-title:20px;
+    --ease:cubic-bezier(.2,0,0,1);--ease-enter:cubic-bezier(.05,.7,.1,1);
+    --dur-fast:150ms;--dur:250ms;
+    --shadow-1:0 1px 2px rgb(16 24 40/.08),0 1px 1px rgb(16 24 40/.04);
+    --shadow-2:0 2px 4px rgb(16 24 40/.08),0 8px 16px rgb(16 24 40/.10);
+    --shadow-3:0 4px 8px rgb(16 24 40/.10),0 16px 32px rgb(16 24 40/.14);
+    --focus-ring:#a85a36;--border-strong:#8a7a5c;
+    --surface-1:var(--panel);--surface-2:var(--panel2);--surface-3:#fffdf7;
+    --accent-container:var(--salmon-t);--on-accent-container:#7a3d22;
+  }
+  html[data-theme="dark"]{
+    --focus-ring:#f0bda3;--border-strong:#7d93ab;
+    --surface-3:#36495e;--on-accent-container:#f6cdb4;
+    --shadow-1:0 1px 2px rgb(0 0 0/.30);
+    --shadow-2:0 2px 4px rgb(0 0 0/.32),0 8px 16px rgb(0 0 0/.32);
+    --shadow-3:0 4px 8px rgb(0 0 0/.36),0 16px 32px rgb(0 0 0/.40);
+  }
+  body{font-size:var(--fs-body);line-height:1.5}
+  /* 状態: hoverはhover可能環境だけ、pressed、focus-visible、disabled */
+  button,select,input[type=text],input[type=number],input[type=password]{
+    transition:background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+  button{min-height:40px;padding:0 var(--s3);border-radius:var(--r-btn);font-size:var(--fs-sm)}
+  button:active:not(:disabled){transform:translateY(1px)}
+  button:disabled{opacity:.38;cursor:default}
+  :focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+  @media (hover:hover){ button:hover:not(:disabled){background:var(--btnhover)} }
+  /* 選択中: 色+太さ+内側下線（グレースケールでも分かる） */
+  button.on,.sg-chip.on,.pal-key-type.on,.ks-chip.sel,.cand.sel{
+    box-shadow:inset 0 -3px 0 var(--salmon-d);font-weight:700}
+  select,input[type=text],input[type=number],input[type=password]{
+    min-height:40px;padding:0 var(--s2);border-radius:var(--r-btn);font-size:var(--fs-body)}
+  .lab,label.lab{font-size:var(--fs-cap);font-weight:600;letter-spacing:.02em}
+  .small{font-size:var(--fs-cap);line-height:1.5}
+  /* ヘッダー: 紺クローム、3ゾーン、左端整列、余白8格子 */
+  header.appbar{gap:var(--s2) var(--s4);padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);
+    box-shadow:var(--shadow-1)}
+  header.appbar h1{font-size:var(--fs-lg);letter-spacing:.02em}
+  .tb-group{gap:var(--s2)}
+  .tb-sep{margin:var(--s1) 0;background:rgb(246 241 231/.18)}
+  #themeBtn{background:transparent;border-color:rgb(246 241 231/.35);color:#f6f1e7;font-weight:600}
+  @media (hover:hover){#themeBtn:hover{background:rgb(246 241 231/.12)}}
+  /* 拡張ラベルタブ: 入れ子半径（外999・内側=高さ/2）、グラデーション廃止 */
+  .view-tabs{gap:var(--s1);padding:var(--s1)}
+  .view-tabs button{min-height:40px;border-radius:var(--r-pill);font-size:var(--fs-sm)}
+  .view-tabs button.on{background:#c93a28;box-shadow:inset 0 -3px 0 rgb(0 0 0/.22)}
+  /* TAPバー */
+  #tapBar{gap:var(--s2);padding:var(--s2) var(--s4)}
+  #tapBar.compact{padding:var(--s1) var(--s4)}
+  #tbTapBtn{font-size:var(--fs-lg);padding:0 var(--s6);min-height:48px;border-radius:var(--r-card);border-width:1px}
+  /* レイアウト/カード: 半径12、内側要素8（12-4）、影は1段だけ */
+  main{padding:var(--s4)}
+  .card{border-radius:var(--r-card);padding:var(--s4);margin-bottom:var(--s4);box-shadow:var(--shadow-1)}
+  .card h2{font-size:var(--fs-sm);letter-spacing:.06em;margin:0 0 var(--s3);padding-bottom:var(--s2);
+    border-bottom:1px solid var(--line);box-shadow:inset 0 -2px 0 var(--salmon)}
+  .card-head{gap:var(--s2) var(--s3);padding-bottom:var(--s2);margin-bottom:var(--s3)}
+  .row{gap:var(--s2)} .row+.row{margin-top:var(--s2)}
+  .sheet{border-radius:var(--r-btn)}
+  /* 曲タブ: 入れ子半径 12-4=8、選択は色+太さ */
+  #tabBar{gap:var(--s2);margin-bottom:var(--s3)}
+  .tab-chip{border-radius:var(--r-card);padding:var(--s1)}
+  .tab-label{min-height:32px;padding:0 var(--s2) 0 var(--s3);border-radius:var(--r-btn);font-size:var(--fs-sm)}
+  .tab-close{min-width:32px;min-height:32px;padding:0;border-radius:var(--r-btn)}
+  .tab-add{min-height:40px;padding:0 var(--s3);border-radius:var(--r-card)}
+  /* 編集クラスタ */
+  .sticky-edit{padding-bottom:var(--s2)}
+  .sticky-edit button{height:40px;min-height:40px;padding:0 var(--s3);border-radius:var(--r-btn);font-size:var(--fs-sm);gap:var(--s1)}
+  .sticky-edit .notebtn{width:40px;padding:var(--s1) 0 0}
+  .sticky-edit .ornbtn{min-width:40px;padding:0 var(--s2)}
+  .sticky-edit .gchip button{height:32px;min-height:32px;padding:0 var(--s2);font-size:var(--fs-cap)}
+  #rangeStatusLine{gap:var(--s2);margin-top:var(--s2);height:40px}
+  #rangeStatusLine .small{font-size:var(--fs-cap)}
+  #rangeStatusLine .chip{font-size:var(--fs-cap);padding:var(--s1) var(--s3);line-height:1.5}
+  .chip{padding:var(--s1) var(--s3);border-radius:var(--r-pill);font-size:var(--fs-cap)}
+  .badge{font-size:var(--fs-cap);padding:0 var(--s2);border-radius:var(--r-pill);line-height:20px}
+  /* パレットレール/パネル */
+  #palRail{width:56px;box-shadow:var(--shadow-2)}
+  body.pal-rail{padding-right:56px}
+  @media (min-width:1100px){body.pal-rail.pal-open{padding-right:calc(var(--pal-w,288px) + 56px)}}
+  .pal-rail-btn{min-height:56px;gap:var(--s1);font-size:11px;border-radius:0}
+  .pal-rail-btn svg{width:24px;height:24px}
+  .pal-rail-btn.on{box-shadow:inset 3px 0 0 var(--salmon-d)}
+  #palPanel{right:56px;width:var(--pal-w,288px);padding:var(--s4);box-shadow:var(--shadow-3);
+    transition:transform var(--dur) var(--ease-enter),visibility var(--dur)}
+  .pal-sec-head{gap:var(--s2);margin-bottom:var(--s2)}
+  .pal-sec-head h3{font-size:var(--fs-lg);letter-spacing:.02em}
+  .pal-close{width:40px;height:40px;min-height:40px;border-radius:var(--r-btn);font-size:var(--fs-lg)}
+  #palCtxNote{font-size:var(--fs-cap);margin:0 0 var(--s3)}
+  #palPanel .grp{gap:var(--s2);margin-bottom:var(--s2)}
+  #palPanel button{height:44px;min-height:44px;padding:0 var(--s3);font-size:var(--fs-sm);border-radius:var(--r-btn)}
+  #palPanel .notebtn{width:44px;height:52px}
+  #palPanel .ornbtn{min-width:44px}
+  #palPanel .hint{font-size:var(--fs-cap);border-radius:var(--r-btn);padding:var(--s2) var(--s3);line-height:1.6}
+  #palPanel .card{border-radius:var(--r-card);padding:var(--s3);margin-bottom:var(--s3);box-shadow:none}
+  .pal-foot{margin-top:var(--s4);padding-top:var(--s3);font-size:var(--fs-cap);line-height:1.6}
+  /* ポップオーバー: 浮遊物だけ影3、半径12、内側8 */
+  .pop-menu{top:calc(100% + var(--s2));min-width:256px;border-radius:var(--r-card);
+    padding:var(--s3);box-shadow:var(--shadow-3);background:var(--surface-3)}
+  .pop-row{gap:var(--s2)} .pop-checks{gap:var(--s2) var(--s3)}
+  .pop-note{font-size:var(--fs-cap);line-height:1.6}
+  #origKeyChip{font-size:var(--fs-sm);padding:0 var(--s3)}
+  #addNotePop,#modPop{border-radius:var(--r-card);padding:var(--s3);box-shadow:var(--shadow-3)}
+  /* 曲リスト: カードでなく密なリスト、左端1本線、数値は等幅 */
+  #songsScreen{max-width:1024px}
+  .sg-toolbar{gap:var(--s2);margin:var(--s3) 0}
+  .sg-chips{gap:var(--s2);margin:0 0 var(--s3)}
+  .sg-chip{min-height:36px;padding:0 var(--s3);font-size:var(--fs-sm)}
+  .sg-group{border-radius:var(--r-card);margin:0 0 var(--s3)}
+  .sg-group-head{gap:var(--s2);min-height:48px;padding:var(--s2) var(--s3)}
+  .sg-chev{width:24px;flex:0 0 24px;transition:transform var(--dur-fast) var(--ease)}
+  .sg-group-name{font-size:var(--fs-body)}
+  .sg-group-count{font-size:var(--fs-cap);font-variant-numeric:tabular-nums}
+  .sg-group-body{padding:0 var(--s3) var(--s2)}
+  .sg-row{gap:var(--s3);padding:var(--s3) 0}
+  .sg-title{font-size:var(--fs-body);line-height:1.4}
+  .sg-meta{font-size:var(--fs-cap);margin-top:var(--s1);font-variant-numeric:tabular-nums}
+  .sg-badge{font-size:var(--fs-cap);padding:0 var(--s2);line-height:20px}
+  .sg-actions{gap:var(--s2)}
+  .sg-form-grid{gap:var(--s3) var(--s4)}
+  .sg-field label{font-size:var(--fs-cap);font-weight:600;margin-bottom:var(--s1)}
+  .sg-field select,.sg-field textarea{font-size:var(--fs-body);padding:var(--s2);border-radius:var(--r-btn)}
+  .rq-toolbar{gap:var(--s2);margin:var(--s3) 0}
+  /* 音高チェック */
+  #audioScreen{max-width:800px}
+  #acDrop{border-radius:var(--r-card);padding:var(--s6) var(--s4);transition:background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+  #acNote{font-size:48px}
+  #acMeter{height:24px;margin:var(--s3) 0 var(--s1);border-radius:var(--r-btn)}
+  .ac-scale{font-size:var(--fs-cap);margin:var(--s1) 0 0}
+  #acHist{border-radius:var(--r-btn);margin-top:var(--s3)}
+  #acRefNotes{gap:var(--s2);margin-top:var(--s3)}
+  #acRefNotes button{min-height:48px;padding:0;font-size:var(--fs-lg);font-variant-numeric:tabular-nums}
+  .ac-controls{gap:var(--s2);margin-top:var(--s3)}
+  #acPlay{font-size:var(--fs-lg);padding:0 var(--s5);min-height:48px}
+  /* 分析/鍵盤/モーダル */
+  .cand{border-radius:var(--r-btn);padding:var(--s2) var(--s3)}
+  .ks-card{border-radius:var(--r-card);padding:var(--s3);gap:var(--s2)}
+  .ks-title{font-size:var(--fs-lg)} .ks-sub,.ks-out{font-size:var(--fs-cap)}
+  .ks-chips{gap:var(--s2)} .ks-chip{padding:0 var(--s3);min-height:36px;font-size:var(--fs-sm)}
+  .fxcell{border-radius:var(--r-btn);padding:var(--s2) var(--s1)}
+  .fxcell .fxdia{border-radius:var(--r-chip);padding:var(--s2) var(--s1);margin-top:var(--s1)}
+  .modal{border-radius:var(--r-sheet);padding:var(--s5);box-shadow:var(--shadow-3)}
+  .modal h2{font-size:var(--fs-lg)}
+  .modal td{padding:var(--s2);font-size:var(--fs-sm)}
+  kbd{border-radius:var(--r-chip);padding:0 var(--s2);font-size:var(--fs-cap)}
+  #accManualBar,#accConvertBar{margin-top:var(--s2);padding:var(--s2) var(--s3);border-radius:var(--r-btn);font-size:var(--fs-sm);gap:var(--s2)}
+  .rec-guide{margin:var(--s2) var(--s4);font-size:var(--fs-sm);border-radius:var(--r-btn);padding:var(--s2) var(--s3)}
+  /* タッチ: 粗いポインタでは44px以上 */
+  @media (pointer:coarse){
+    button,select,input[type=text],input[type=number]{min-height:44px}
+    .sticky-edit button{height:44px;min-height:44px}
+    .sg-chip{min-height:44px}
+  }
+  @media (max-width:760px){
+    main{padding:var(--s2)} .card{padding:var(--s3)}
+    header.appbar{padding:var(--s2) var(--s3)}
+    #tapBar{padding:var(--s2) var(--s3)}
+    body.pal-rail{padding-right:0;padding-bottom:64px}
+    #palRail{left:0;right:0;width:auto;height:64px} #palPanel{left:0;right:0;width:auto;bottom:64px;max-height:52vh;overflow-y:auto;border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+    #palRail{z-index:150}
+    .pal-rail-btn{height:64px;min-height:0;font-size:11px;padding:var(--s1) 0}
+    .pal-rail-btn.on{box-shadow:inset 0 3px 0 var(--salmon-d)}
+    .modal{padding:var(--s4)}
+  }
+
+  .view-tabs{background:#f6f1e7;box-shadow:var(--shadow-1)}
+  ::placeholder{color:var(--sub);opacity:1}
+  .chk{min-height:40px;padding:0 var(--s1)}
+  #palPanel .grp{margin-bottom:var(--s4)}
+  .sg-chev{color:var(--ink)}
+  .pal-rail-btn{font-size:11px}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+      transition-duration:.01ms!important;scroll-behavior:auto!important}
+  }
 </style>
 </head>
 <body>
@@ -703,7 +885,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   </span>
   <span style="flex:1"></span>
   <button id="themeBtn" title="ライト／ダークテーマを切り替えます（選択はこのブラウザに保存）">ライト表示</button>
-  <button id="helpBtn" title="キーボードショートカット一覧（?）">？ ショートカット</button>
+  <button id="helpBtn" title="キーボードショートカット一覧（?）">ショートカット</button>
 </header>
 <div id="tapBar" class="score-view compact">
   <button id="tbRecBtn" class="primary" title="タップ録音の開始／終了（Enter）">● 録音</button>
@@ -760,7 +942,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       </span>
       <span class="disp-group">
         <label class="chk"><input type="checkbox" id="showAccomp"> 伴奏の段</label>
-        <button id="accManualBtn" title="伴奏を自分で打つモード：伴奏の段の場所をクリックして、鍵盤（またはA〜Gキー）で和音の音を足したり外したりします">✎ 伴奏を入力</button>
+        <button id="accManualBtn" title="伴奏を自分で打つモード：伴奏の段の場所をクリックして、鍵盤（またはA〜Gキー）で和音の音を足したり外したりします">伴奏を入力</button>
         <button id="fxToggleBtn" aria-pressed="false" title="五線譜の下に運指図を表示／非表示します（初期読み込みではOFF）">運指</button>
         <span class="pop-wrap">
           <button id="dispMenuBtn" aria-haspopup="true" aria-expanded="false" title="実音名・ドレミ・運指表示・ズーム・段組みなどの表示設定">表示 ▾</button>
@@ -839,7 +1021,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         </span>
       </span>
       <span class="tb-sep"></span>
-      <button id="inputModeBtn" title="音符入力モード（N）">✎ 入力</button>
+      <button id="inputModeBtn" title="音符入力モード（N）">入力</button>
       <button id="selToEndBtn" title="選択中の音から最後までを選択します（Shift+End）">⇥ 後半を選択</button>
       <span id="inputInfo" class="small"></span>
       <span id="playInfo" class="small"></span>
@@ -875,7 +1057,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <button class="ornbtn" id="fermataBtn" title="フェルマータ（その音を約1.7倍に延ばす）。もう一度押すと外す"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M3 14 A 10 8 0 0 1 23 14" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="11.5" r="2.2" fill="currentColor"/></svg></button>
       </div>
       <span style="flex:1"></span>
-      <button id="scaleLockBtn2" title="ONにすると ↑↓キーとドラッグでの音程変更が、現在の調（スケール）の音だけをたどります">🔒 音階ロック</button>
+      <button id="scaleLockBtn2" title="ONにすると ↑↓キーとドラッグでの音程変更が、現在の調（スケール）の音だけをたどります">音階ロック</button>
     </div>
     <div id="contextRow">
     <div class="palette" id="editPalette">
@@ -1077,7 +1259,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <button id="kbFxBtn" title="鍵盤のキーに、選択中の楽器の運指（●○◐）を表示します">運指</button>
         <button id="scaleLockBtn" title="ONにすると ↑↓キーとドラッグでの音程変更が、現在の調（スケール）の音だけをたどります">音階ロック</button>
         <span class="small" id="scaleLockInfo"></span>
-        <button id="kbLockBtn" title="鍵盤を画面の下部に固定します">⬇ 下に固定</button>
+        <button id="kbLockBtn" title="鍵盤を画面の下部に固定します">下に固定</button>
       </span>
     </div>
     <div id="kbScroll" title="色分け：主音＝濃い青、スケールの音＝青、出せる音＝うすい色、スケール外＝暗め、音域外＝グレー＋斜線。音階フィルタON時はスケールの音がオレンジに光ります。"><div id="kb"></div></div>
@@ -9987,7 +10169,7 @@ function updateScaleLockUI() {
   const btn2 = $('scaleLockBtn2');
   if (btn2) {
     btn2.classList.toggle('on', scaleLock);
-    btn2.textContent = scaleLock ? '🔒 音階ロック ON' : '🔒 音階ロック';
+    btn2.textContent = scaleLock ? '音階ロック ON' : '音階ロック';
     btn2.title = scaleLock
       ? ('音階ロック ON：' + keyNameDual(scaleTonicPc(), scaleTypeName()) + ' の音だけをたどります（↑↓キーとドラッグ）')
       : 'ONにすると ↑↓キーとドラッグでの音程変更が、現在の調（スケール）の音だけをたどります';
