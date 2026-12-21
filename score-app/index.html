@@ -937,7 +937,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
             <button id="origKeyFromCurrent" title="いま確定している調を原曲の調として記録します">現在の調を原曲にする</button>
             <button id="origKeyClear" class="danger">未設定に戻す</button>
           </span>
-          <span class="pop-note">原曲の調は楽譜データに保存され、移調しても変わりません。譜面の上（曲名の下）と、GitHub保存時に曲リストへ自動で反映されます。</span>
         </span>
       </span>
       <span class="disp-group">
@@ -1154,14 +1153,12 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <button id="addAfterBtn2" title="音価を選ぶポップアップを開き、選択範囲の先頭の直前に音を挿入">＋ 音</button>
         <button id="selectAllBtn2" title="全ての音を選択（Ctrl+A）">全選択</button>
       </div>
-      <span class="chip hint">移調 <kbd>↑</kbd><kbd>↓</kbd>（半音）</span>
       </div>
     </div>
-    <div id="contextHint"></div>
     </div>
     <div id="selBar">
       <span id="rangeInfoText" style="display:none"></span>
-      <span id="selInfo">音符をクリックで選択</span>
+      <span id="selInfo">未選択</span>
       <span id="selMsg" role="status"></span>
       <span id="altSlot"></span>
       <span id="exprCtl" style="display:none;align-items:center;gap:6px">
@@ -1229,8 +1226,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <button id="tripNoBtn">違う</button>
       <span id="tripSuggestCount" class="small"></span>
     </div>
-    <div id="accManualBar"><b>伴奏入力モード</b><span id="accManualInfo">伴奏の段の場所をクリック → 鍵盤で音を足す／外す</span><button id="accClearMeasureBtn" title="選択中の場所がある小節の伴奏を消します">この小節を消す</button><button id="accManualDoneBtn">終わる（Esc）</button></div>
-    <div id="accConvertBar"><b>伴奏変換</b><span id="accConvertInfo" class="small"></span><label class="small">形 <select id="accArpPatternSel" title="アルペジオ化の形"><option value="up">上り</option><option value="updown">上り下り</option><option value="bass">ベース＋上り</option></select></label><label class="small">細かさ <select id="accArpSubSel" title="アルペジオ化の細かさ（自動は拍子に合わせます）"><option value="auto">自動</option><option value="24">8分音符</option><option value="12">16分音符</option></select></label><button id="accToArpBtn" title="選択中の伴奏コード（同時発音）を、同じ音・同じ長さのまま1音ずつのアルペジオに変えます">アルペジオ化</button><button id="accToBlockBtn" title="選択中の伴奏音（同じ小節で連続したもの）を、同時発音のブロックコードにまとめます">ブロック化</button><span class="small">Shift+クリックで範囲選択</span></div>
+    <div id="accManualBar"><b>伴奏入力モード</b><span id="accManualInfo"></span><button id="accClearMeasureBtn" title="選択中の場所がある小節の伴奏を消します">この小節を消す</button><button id="accManualDoneBtn">終わる（Esc）</button></div>
+    <div id="accConvertBar"><b>伴奏変換</b><span id="accConvertInfo" class="small"></span><label class="small">形 <select id="accArpPatternSel" title="アルペジオ化の形"><option value="up">上り</option><option value="updown">上り下り</option><option value="bass">ベース＋上り</option></select></label><label class="small">細かさ <select id="accArpSubSel" title="アルペジオ化の細かさ（自動は拍子に合わせます）"><option value="auto">自動</option><option value="24">8分音符</option><option value="12">16分音符</option></select></label><button id="accToArpBtn" title="選択中の伴奏コード（同時発音）を、同じ音・同じ長さのまま1音ずつのアルペジオに変えます">アルペジオ化</button><button id="accToBlockBtn" title="選択中の伴奏音（同じ小節で連続したもの）を、同時発音のブロックコードにまとめます">ブロック化</button></div>
     <div id="staffWrap"><div id="staffMsg" class="small">読み込み中…</div></div>
   </section>
 
@@ -1282,7 +1279,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <button id="ghListBtn" title="保存済みの曲の一覧を取り直します（開いたとき・保存後は自動で取得します）">↻ 一覧を更新</button>
       <span id="ghStatus" class="small"></span>
     </div>
-    <div class="row"><span class="small">保存先は score_app/ フォルダ。「読み込む」は新しいタブで開くので、現在の曲は上書きされません。</span></div>
     <div class="ghlist" id="ghList"></div>
   </details>
 
@@ -1293,7 +1289,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
   <!-- 分析（右列の主役として最初から開いておく） -->
   <details class="card" id="analysisCard" open>
     <summary>分析</summary>
-    <div class="row"><span class="small">調号（♯・♭）ごとにまとめています。中心の音のチップを押すと調を確定します。</span></div>
     <div class="row"><span id="analysisScope" class="small" style="font-weight:600"></span></div>
     <div class="row" id="scaleCands"></div>
     <div class="row"><span id="keyInfo" class="small"></span></div>
@@ -1340,7 +1335,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <h2>調を図で選ぶ（全96パターン）</h2>
         <button id="keyPickerClose">閉じる</button>
       </div>
-      <div class="small" style="margin-top:6px">図は主音から1オクターブの音の並び（青＝主音）。「曲の音ぜんぶ入る」は、いまの曲の音が全部そのスケールに収まる調です。クリックで確定します。</div>
       <div id="keyPickerBody"></div>
     </div>
   </div>
@@ -1363,7 +1357,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <h2 id="fracTitle">小節の拍子</h2>
         <button id="fracClose">閉じる</button>
       </div>
-      <div class="small" style="margin-top:6px">選んだ小節の長さをこの拍子にします（その小節だけ。後ろの音は流れます）。</div>
       <div id="fracBody" class="keygrid" style="grid-template-columns:repeat(auto-fill,minmax(76px,1fr));margin-top:12px"></div>
     </div>
   </div>
@@ -1373,7 +1366,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <h2>拍子の読み替え変換</h2>
         <button id="meterClose">閉じる</button>
       </div>
-      <div class="small" style="margin-top:6px">音の長さを伸縮して、拍子の読み替えを試します。上のプリセットは曲全体、下の自由設定は選択範囲だけにも使えます。Ctrl+Zで戻せます。</div>
       <div id="meterBody" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
     </div>
   </div>
@@ -1548,15 +1540,11 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <button id="acInsertBtn" title="検出した音を、選択中の音符（休符含む）に入れます。未選択のときは曲の末尾に追加します" disabled>選択中の音符に入れる</button>
       <span id="acStatus" class="small"></span>
     </div>
-    <p class="small">映像は表示されず、音だけが再生されます（フルスクリーンにならない方式）。グラフは直近8秒の音程の動き（横線1本＝半音）。スロー再生では音自体の音程も下がりますが、表示される音程は元の高さに直してあります。Space＝再生／一時停止、←→＝5秒移動。</p>
   </div>
 </main>
 <main id="songsScreen" style="display:none">
   <div class="card">
     <h2>好きな曲リスト（曲DB）</h2>
-    <p class="small" style="margin:0">好きな曲・演奏したい曲のリストです。データはGitHubライブラリと同じ設定（owner / repo / token）で、
-    リポジトリ直下の <b>songs.json</b> に保存されます。songs.json は人が読めるJSONなので、GitHubのWeb画面で直接開いて編集しても大丈夫です。
-    トークンが無くても「読み込み」でファイルから表示でき、「書き出し」で保存できます。</p>
     <div class="sg-toolbar">
       <input type="text" id="sgSearch" placeholder="曲名・出典・メモで検索" aria-label="曲リスト検索">
       <button id="sgAddBtn" class="primary">＋ 曲を追加</button>
@@ -1608,19 +1596,17 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
       <div class="sg-field"><label for="sgF_status">ステータス</label><select id="sgF_status"></select></div>
       <div class="sg-field"><label>楽器（複数可）</label><div class="sg-inst" id="sgF_instruments"></div></div>
       <div class="sg-field sg-wide"><label>調（自動）</label>
-        <p class="small" id="sgF_keyAuto" style="margin:2px 0 0">原曲の調・演奏用の調は手入力不要です。楽譜画面の「原曲の調」チップで記録し、楽譜をGitHubに保存すると自動で入ります。</p></div>
+        <p class="small" id="sgF_keyAuto" style="margin:2px 0 0">原曲の調：未設定　／　演奏用の調：未設定</p></div>
       <div class="sg-field"><label for="sgF_tempo">テンポ（BPM）</label><input type="number" id="sgF_tempo" min="20" max="300" placeholder="例：100（空欄可）"></div>
       <div class="sg-field"><label for="sgF_difficulty">難易度（1〜5、空欄可）</label><input type="number" id="sgF_difficulty" min="1" max="5"></div>
       <div class="sg-field"><label for="sgF_scoreFile">楽譜ファイル（score_app/ のファイル名）</label><input type="text" id="sgF_scoreFile" placeholder="例：RF4 Festival.json（空欄可）"></div>
       <div class="sg-field"><label for="sgF_url">楽譜・参考リンク</label><input type="text" id="sgF_url" placeholder="https://…（空欄可）"></div>
       <div class="sg-field"><label for="sgF_originalUrl">原曲リンク</label><input type="text" id="sgF_originalUrl" placeholder="https://…（公式・非公式どちらでも、空欄可）"></div>
-      <div class="sg-field sg-wide"><p class="small" style="margin:0">音域（最低音・最高音）は手入力不要です。楽譜をGitHubに保存すると、紐づいた曲リストへ自動で入ります。</p></div>
       <div class="sg-field sg-wide"><label for="sgF_memo">メモ</label><textarea id="sgF_memo" placeholder="好きな理由、耳コピの注意点など"></textarea></div>
     </div>
     <div class="row" style="margin-top:12px">
       <button id="sgFormOk" class="primary">リストに反映</button>
       <button id="sgFormCancel">キャンセル（Esc）</button>
-      <span class="small">反映したあと、下の「GitHubに保存」で確定します。</span>
     </div>
   </div>
 </main>
@@ -5761,19 +5747,13 @@ function updateContextBar() {
   });
   const ctxNote = $('palCtxNote');
   if (ctxNote) ctxNote.textContent = {
-    none: '未選択（音符をクリックで選択）', single: '単音を選択中',
+    none: '未選択', single: '単音を選択中',
     range: '範囲を選択中', grace: '装飾音を選択中', input: '入力モード中',
   }[st] || '';
   sb.style.display = 'flex';
-  const ri = $('rangeInfoText'), si = $('selInfo'), hint = $('contextHint');
+  const ri = $('rangeInfoText'), si = $('selInfo');
   if (ri) ri.style.display = (st === 'range') ? '' : 'none';
   if (si) si.style.display = (st === 'range') ? 'none' : '';
-  if (hint) {
-    hint.style.display = (st === 'grace' || st === 'input') ? 'flex' : 'none';
-    hint.textContent = st === 'grace'
-      ? '装飾音を選択中：音価カテゴリで長さを変更、ドラッグで音程変更'
-      : '入力モード中：音価カテゴリで音価を選んで入力';
-  }
   if (gdb) gdb.style.display = (st === 'grace') ? '' : 'none';
   /* 未選択でも単音用ボタンを表示する（押しても各ハンドラが無効動作する） */
   if (st === 'range') {
@@ -5811,10 +5791,9 @@ function updateDetail() {
     if (an) {
       const sym = (S.chords && S.chords[an.mi]) || '';
       info.textContent = '伴奏（小節 ' + dispMeasureNo(an.mi) + (sym ? '・' + sym : '') + '）：'
-        + an.pitches.map(p => nameOf(p)).join('・') + '／' + durName(an.t)
-        + (accManual ? '　鍵盤で音を足す／外す、音価で長さ' : '　↑↓で音程、音価で長さ、Deleteで休符にする、ダブルクリックでコード変更');
+        + an.pitches.map(p => nameOf(p)).join('・') + '／' + durName(an.t);
     } else {
-      info.textContent = '伴奏の休符（小節 ' + dispMeasureNo(accSel.mi) + '）：' + (accManual ? '鍵盤を押すと音が入ります' : '音価パレットで音を入れられます');
+      info.textContent = '伴奏の休符（小節 ' + dispMeasureNo(accSel.mi) + '）';
     }
     chips.innerHTML = ''; alt.innerHTML = '';
     if (tb) tb.classList.remove('on');
@@ -5824,7 +5803,7 @@ function updateDetail() {
   }
   const idx = playingIdx >= 0 ? playingIdx : S.sel;
   if (idx < 0 || !S.notes[idx]) {
-    info.textContent = '音符をクリックで選択';
+    info.textContent = '未選択';
     chips.innerHTML = ''; alt.innerHTML = '';
     if (tb) tb.classList.remove('on');
     if (tb2) tb2.classList.remove('on');
@@ -8663,9 +8642,9 @@ function updateAccManualUI() {
   if (info && accManual) {
     const e = accompSelEntry();
     if (e) info.textContent = '小節 ' + dispMeasureNo(e.mi) + '・' + durName(e.t) + '：' +
-      [...e.pitches].sort((a, b2) => a - b2).map(p => nameOf(p)).join(' ') + '（鍵盤で足す／外す）';
-    else if (accSel && accSel.rest) info.textContent = '小節 ' + dispMeasureNo(accSel.mi) + ' の休符を選択中：鍵盤を押すと音が入ります（長さは音価パレット）';
-    else info.textContent = '伴奏の段の場所をクリック → 鍵盤で音を足す／外す';
+      [...e.pitches].sort((a, b2) => a - b2).map(p => nameOf(p)).join(' ');
+    else if (accSel && accSel.rest) info.textContent = '小節 ' + dispMeasureNo(accSel.mi) + ' の休符を選択中';
+    else info.textContent = '';
   }
   const cm = $('accClearMeasureBtn');
   if (cm) cm.disabled = !(accSel && (accompSelEntry() || accSel.rest));
@@ -11891,10 +11870,8 @@ function sgOpenForm(song) {
   document.querySelectorAll('#sgF_instruments input[type=checkbox]').forEach(cb => {
     cb.checked = x.instruments.includes(cb.value);
   });
-  $('sgF_keyAuto').textContent = (x.keyOriginal || x.keyPerformance)
-    ? '原曲の調：' + (x.keyOriginal || '未設定') + '　／　演奏用の調：' + (x.keyPerformance || '未設定')
-      + '（楽譜側で記録し、楽譜保存時に自動更新されます）'
-    : '原曲の調・演奏用の調は手入力不要です。楽譜画面の「原曲の調」チップで記録し、楽譜をGitHubに保存すると自動で入ります。';
+  $('sgF_keyAuto').textContent = '原曲の調：' + (x.keyOriginal || '未設定')
+    + '　／　演奏用の調：' + (x.keyPerformance || '未設定');
   $('sgF_tempo').value = x.tempo == null ? '' : x.tempo;
   $('sgF_difficulty').value = x.difficulty == null ? '' : x.difficulty;
   $('sgF_scoreFile').value = x.scoreFile || '';
@@ -12007,7 +11984,7 @@ function sgPrefillFromCurrent() {
     cb.checked = cb.value === instMap[S.instrument];
   });
   $('sgF_keyAuto').textContent = '原曲の調：' + (origKeyText() || '未設定')
-    + '　／　演奏用の調：' + (sgScoreKeyText() || '未確定') + '（現在の楽譜から自動取得）';
+    + '　／　演奏用の調：' + (sgScoreKeyText() || '未確定');
   $('sgF_tempo').value = S.tempo || '';
   $('sgF_scoreFile').value = (S.title || '無題').replace(/[\/:*?"<>|\\]/g, '_') + '.json';
   sgMsg('現在の楽譜の内容を入力しました（音域も自動取得済み）。確認して「リストに反映」を押してください。');
