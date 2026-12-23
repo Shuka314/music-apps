@@ -1735,13 +1735,15 @@ function spellRefFor(tonic, type) {
 function defaultSpellRef() {
   return S.scaleChoice ? spellRefFor(S.scaleChoice.tonic, S.scaleChoice.type) : activePreset();
 }
-/* ドレミ／簡譜の基準：アルトCオカリナとピアノは C＝ド の固定ド（ピアノと同じ）。
-   確定キーで主音が動いてもドレミは動かさない。♭系の調では綴りだけ♭側を優先する */
+/* ドレミ／簡譜の基準：楽器プリセットで固定する（オカリナ／ピアノ C＝ド、
+   葫芦丝／洞箫は筒音作プリセット既定 F＝ド、アルトリコーダー既定 F＝ド、
+   ティンホイッスル D＝ド＝1）。曲の調を確定してもドレミは動かさない
+   （移動ドにしない）。♭系の調では綴りだけ♭側を優先する */
 function labelRef() {
   if (S.instrument === 'ocarina' || S.instrument === 'piano') {
     return Object.assign({}, activePreset(), { flatPref: currentKeySig().fifths < 0 });
   }
-  return defaultSpellRef();
+  return activePreset();
 }
 
 /* つづり（スペリング）を決める: 主音との度数関係が一番自然になる方を選ぶ */
