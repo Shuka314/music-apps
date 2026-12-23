@@ -1406,7 +1406,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('scoreapp.theme'
         <tr><td>装飾音（前打音）</td><td>パレットの「装飾音」ボタンで追加。装飾音は譜面クリックかパレット下のチップで装飾音だけを選択でき（紫色になり、主音は選択されません）、↑↓・鍵盤・ドラッグで音程変更、音価パレットで長さも変更でき、<kbd>Delete</kbd>で削除。再生時は主音の開始をずらさず、主音の直前に、その音価通りの長さで差し込まれて鳴ります</td></tr>
         <tr><td>音色</td><td>再生・試聴の音色は「ピアノ風」「フルート風」の2つから選べます（ぶつぶつしない最小構成のシンセ音です）</td></tr>
         <tr><td>楽器と再生音の高さ</td><td>楽器を選ぶと、再生・試聴の音の高さはその楽器の実音に自動で切り替わります。オカリナとティンホイッスルは記譜より1オクターブ高く鳴る楽器なので +1オクターブ、葫芦丝と洞箫は記譜どおりです。実音名の表示も同じ基準です</td></tr>
-        <tr><td>簡譜</td><td>五線譜の上の「簡譜」ボタンで、曲を中国の数字譜（簡譜）で表示するパネルが開きます。数字は筒音作プリセット／確定キーが基準で、点がオクターブ、下線が音の短さ（1本＝8分、2本＝16分）、「-」が延ばし線、休符は 0 です。編集すると表示も追随します。「テキストをコピー」で簡譜テキスト（上点＝'、下点＝,、下線＝_）をコピーできます</td></tr>
+        <tr><td>簡譜</td><td>五線譜の上の「簡譜」ボタンで、曲を中国の数字譜（簡譜）で表示するパネルが開きます。数字は音名に合わせた固定ド基準（C＝1、D＝2、…、B＝7）で、点がオクターブ、下線が音の短さ（1本＝8分、2本＝16分）、「-」が延ばし線、休符は 0 です。編集すると表示も追随します。「テキストをコピー」で簡譜テキスト（上点＝'、下点＝,、下線＝_）をコピーできます</td></tr>
         <tr><td>運指の表示</td><td>鍵盤の「運指」ボタンで、キー上に選択中の楽器の運指（●○◐）を表示／非表示できます（出ない音には出ません）。五線譜側の運指図は、五線譜の上の「運指」ボタン（「表示」メニューの「運指表示」チェックでも同じ）で切り替えます。初期読み込みではOFFです</td></tr>
         <tr><td>三連符の表示</td><td>同じ長さの三連符が3つそろうと、8分・16分・32分は連桁でつないで梁のそばに「3」だけを表示します（MuseScore風）。4分三連符や休符を含む組はブラケット（数字3つき）で表示され、そろわない三連符の音には1つずつ「3」の注記が付きます。3音を範囲選択して「三連符」ボタンを押すと、合計の長さに合わせて3音まとめて三連符に変換します（余った分は後ろに休符が入って総拍数は変わりません。もう一度押すと元に戻って休符も吸収されます）</td></tr>
         <tr><td>装飾記号</td><td>パレットの tr／モルデント／ターンで切り替え。再生でも実際に鳴ります（トリルは調の音階で上の音と交互、モルデントは主→上→主、ターンは上→主→下→主）</td></tr>
@@ -1735,16 +1735,10 @@ function spellRefFor(tonic, type) {
 function defaultSpellRef() {
   return S.scaleChoice ? spellRefFor(S.scaleChoice.tonic, S.scaleChoice.type) : activePreset();
 }
-/* ドレミ／簡譜の基準：楽器プリセットで固定する（オカリナ／ピアノ C＝ド、
-   葫芦丝／洞箫は筒音作プリセット既定 F＝ド、アルトリコーダー既定 F＝ド、
-   ティンホイッスル D＝ド＝1）。曲の調を確定してもドレミは動かさない
-   （移動ドにしない）。♭系の調では綴りだけ♭側を優先する */
-function labelRef() {
-  if (S.instrument === 'ocarina' || S.instrument === 'piano') {
-    return Object.assign({}, activePreset(), { flatPref: currentKeySig().fifths < 0 });
-  }
-  return activePreset();
-}
+/* ドレミ／簡譜：音名に合わせた固定ド（C＝ド＝1、D＝レ＝2、…、B＝シ＝7）。
+   楽器プリセットや曲の調では動かさない（F♯＝ファ♯／♯4、G＝ソ／5）。
+   綴り（♯／♭の選び方）は音名表示と同じ spellRef で決め、異名同音でも
+   音名とドレミが食い違わないようにする（B♭＝シ♭／♭7、F♯＝ファ♯／♯4） */
 
 /* つづり（スペリング）を決める: 主音との度数関係が一番自然になる方を選ぶ */
 function spellPitch(midi, preset) {
@@ -1770,18 +1764,17 @@ function spellPitch(midi, preset) {
   return best;
 }
 function nameOf(midi, preset) { const s = spellPitch(midi, preset); return s.name + s.octave; }
-function solfegeOf(midi, preset) {
-  const s = spellPitch(midi, preset || labelRef());
-  return SOLFEGE[s.steps] + (s.diff > 0 ? '♯'.repeat(s.diff) : s.diff < 0 ? '♭'.repeat(-s.diff) : '');
+function solfegeOf(midi, spellRef) {
+  const s = spellPitch(midi, spellRef || defaultSpellRef());
+  return SOLFEGE[LETTER_IDX[s.letter]] + (s.acc > 0 ? '♯' : s.acc < 0 ? '♭' : '');
 }
-/* 簡譜: {text: '♯5', dots: -1|0|1|2} */
-function jianpuOf(midi, preset) {
-  preset = preset || labelRef();
-  const s = spellPitch(midi, preset);
+/* 簡譜: {text: '♯4', dots: -1|0|1|2}。数字も固定ド（C＝1…B＝7）、
+   オクターブ点は C4＝1（点なし）を基準にする */
+function jianpuOf(midi, spellRef) {
+  const s = spellPitch(midi, spellRef || defaultSpellRef());
   const D = s.octave * 7 + LETTER_IDX[s.letter];
-  const dd = D - preset.refD;
-  const dots = Math.floor(dd / 7);
-  const num = (s.diff > 0 ? '♯' : s.diff < 0 ? '♭' : '') + (s.steps + 1);
+  const dots = Math.floor((D - 28) / 7);
+  const num = (s.acc > 0 ? '♯' : s.acc < 0 ? '♭' : '') + (LETTER_IDX[s.letter] + 1);
   return { text: num, dots };
 }
 function jianpuHTML(midi, preset) {
@@ -3047,8 +3040,7 @@ function renderFxChart() {
   const notes = INST_DATA[instId].notes;
   const pitches = Object.keys(notes).map(Number).sort((a, b) => a - b);
   const oct = SOUND_OCTAVE[instId] || 0;
-  /* ドレミの基準：表示中の楽器なら普段のラベル基準、別の楽器ならその楽器のプリセット */
-  const fxPreset = (instId === S.instrument) ? labelRef() : presetOf(instId, S.preset[instId]);
+  /* ドレミは音名に合わせた固定ド（C＝ド）。綴りは実音名表示と同じ基準で決める */
   pitches.forEach(p => {
     const e = notes[p];
     const cell = document.createElement('button');
@@ -3060,7 +3052,7 @@ function renderFxChart() {
     if (e.c) sub += (sub ? '・' : '') + '第' + e.c + '管';
     if (e.e) sub += (sub ? '・' : '') + '推定';
     const realName = nameOf(sounding).replace('#', '♯').replace(/([A-G])b/, '$1♭');
-    const solName = solfegeOf(p, fxPreset);
+    const solName = solfegeOf(p);
     cell.setAttribute('aria-label', solName + ' ' + realName + (e.bell ? ' 下端をふさぐ' : '') + '、クリックで試聴');
     cell.innerHTML = '<div class="fxname">' + solName + '<span class="fxreal">' + realName + '</span></div>'
       + (sub ? '<div class="fxsub">' + sub + '</div>' : '')
@@ -3987,9 +3979,9 @@ function annoHTML(sg) {
   if (S.showSol || S.showJp) {
     let sl = '';
     if (sg.p !== null) {
-      if (S.showSol) sl += solfegeOf(sg.p);
+      if (S.showSol) sl += solfegeOf(sg.p, sg.spellRef);
       if (S.showSol && S.showJp) sl += ' ';
-      if (S.showJp) sl += jianpuHTML(sg.p);
+      if (S.showJp) sl += jianpuHTML(sg.p, sg.spellRef);
     }
     h += '<div class="sl">' + sl + '</div>';
   }
